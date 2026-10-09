@@ -134,7 +134,7 @@ Current processed dataset:
 | Anomaly-flagged records | 5,468 |
 | High-risk records | 2,396 |
 | Critical-risk records | 0 |
-| Data completeness | 100.00% |
+| Data completeness | 99.58% |
 
 Monitored syndrome categories:
 
@@ -440,5 +440,4 @@ Outputs are intended to support human analyst review. Model thresholds, risk sco
 - HHS Emergency Preparedness and Response: https://www.hhs.gov/programs/emergency-preparedness/index.html
 - WHO Public Health Surveillance: https://www.who.int/westernpacific/menu/mega-menu/emergencies/surveillance
 - WHO Epidemic Intelligence from Open Sources: https://www.who.int/initiatives/eios
-
 

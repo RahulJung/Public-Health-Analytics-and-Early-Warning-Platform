@@ -294,9 +294,11 @@ highest_risk_state = highest_risk_row["state"].iloc[0] if not highest_risk_row.e
 
 
 def completeness_score(data: pd.DataFrame) -> float:
-    # Score only the core fields required for dashboard interpretation.
-    required = ["date", "state", "syndrome", "visit_percentage"]
-    return 1 - (data[required].isna().sum().sum() / (len(data) * len(required)))
+    """Measure populated cells across every processed analytic field."""
+    total_cells = data.size
+    if total_cells == 0:
+        return 0.0
+    return 1 - (data.isna().sum().sum() / total_cells)
 
 
 def action_for_risk(risk_level: str) -> str:
@@ -573,7 +575,7 @@ def local_query_assistant(question: str, data: pd.DataFrame) -> str:
 def data_quality_table(data: pd.DataFrame) -> pd.DataFrame:
     #     # 1. Measure missingness, duplicate keys, geography validity, and timeliness.
     # 2. Return a dashboard-ready quality table for analyst interpretation.
-    missing_rate = data["visit_percentage"].isna().mean()
+    missing_rate = 1 - completeness_score(data)
     duplicate_count = int(data.duplicated(subset=["date", "state", "syndrome"]).sum())
     invalid_geography_count = int((~data["state"].isin(STATE_CENTROIDS.keys())).sum())
     latest = pd.to_datetime(data["date"]).max()
@@ -582,11 +584,11 @@ def data_quality_table(data: pd.DataFrame) -> pd.DataFrame:
     timeliness = "Current" if days_since_latest <= 14 else "Historical / stale public extract"
     return pd.DataFrame({
         "Quality Measure": [
-            "Missing value rate",
+            "All-field missing value rate",
             "Duplicate count",
             "Date range",
             "Invalid geography count",
-            "Completeness score",
+            "All-field completeness score",
             "Timeliness indicator",
         ],
         "Value": [
@@ -594,7 +596,7 @@ def data_quality_table(data: pd.DataFrame) -> pd.DataFrame:
             str(duplicate_count),
             f"{data['date'].min().date()} to {data['date'].max().date()}",
             str(invalid_geography_count),
-            f"{completeness:.1%}",
+            f"{completeness:.2%}",
             f"{timeliness} ({days_since_latest} days since latest record)",
         ],
     })
@@ -707,7 +709,7 @@ with overview_tab:
     k3.metric("Active Signals", f"{len(latest_alerts):,}")
     k4.metric("Highest Risk State", highest_risk_state)
     k5.metric("Syndromes Monitored", f"{filtered_df['syndrome'].nunique():,}")
-    k6.metric("Data Completeness", f"{completeness_score(filtered_df):.1%}")
+    k6.metric("Data Completeness", f"{completeness_score(filtered_df):.2%}")
 
     # Summarize the data pipeline and practical use cases.
     st.markdown('<div class="section-heading">Project Summary</div>', unsafe_allow_html=True)
@@ -744,13 +746,6 @@ with overview_tab:
         ],
     })
     st.dataframe(review_path, use_container_width=True, hide_index=True)
-
-    st.markdown('<div class="section-heading">Responsible-Use Boundary</div>', unsafe_allow_html=True)
-    st.warning(
-        "This prototype supports research, demonstration, and technical evaluation only. It does not provide medical "
-        "advice, clinical diagnosis, confirmed outbreak detection, official public health guidance, or operational "
-        "response instructions. Outputs are intended to support human analyst review."
-    )
 
     st.markdown('<div class="section-heading">Data Pipeline Summary</div>', unsafe_allow_html=True)
     pipeline_rows = pd.DataFrame({
