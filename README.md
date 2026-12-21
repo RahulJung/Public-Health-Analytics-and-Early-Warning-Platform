@@ -1,5 +1,7 @@
 # Public Syndromic Surveillance Platform
 
+[Download the v1.1.0 local installation and testing guide (Word)](https://raw.githubusercontent.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/main/docs/Early-Warning-v1.1.0-Local-Guide.docx)
+
 [Early warning dashboard](http://18.222.197.233:8083/) · [EC2 deployment](EC2.md)
 
 Public HTTP demonstration. Use only public or synthetic data. Some actions are restricted and the address may change.
