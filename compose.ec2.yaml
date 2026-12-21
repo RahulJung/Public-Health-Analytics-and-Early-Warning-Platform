@@ -1,0 +1,15 @@
+services:
+  early:
+    image: health-early
+    build:
+      context: ./
+      dockerfile: Dockerfile.ec2
+    ports: ["127.0.0.1:8502:8501"]
+    volumes: ["./data:/app/data", "./README.md:/app/README.md:ro", "./reports:/app/reports:ro"]
+    restart: unless-stopped
+    environment:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+    mem_limit: 500m
+    memswap_limit: 1g

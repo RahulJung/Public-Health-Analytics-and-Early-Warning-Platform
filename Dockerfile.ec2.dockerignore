@@ -1,0 +1,15 @@
+**
+!app.py
+!src
+!src/**
+!config.yaml
+!requirements.txt
+**/.env*
+**/*.key
+**/*.pem
+**/*.db*
+**/*.sqlite*
+**/__pycache__
+**/*.pyc
+**/*.env
+**/secrets.toml

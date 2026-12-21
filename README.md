@@ -1,5 +1,9 @@
 # Public Syndromic Surveillance Platform
 
+[Early warning dashboard](http://18.222.197.233:8083/) · [EC2 deployment](EC2.md)
+
+Public HTTP demonstration. Use only public or synthetic data. Some actions are restricted and the address may change.
+
 **Explainable Public Health Signal Intelligence Using Public Aggregate and Synthetic Data**
 
 The Public Syndromic Surveillance Platform is an applied public health informatics platform for reviewing unusual emergency department visit patterns, geographic risk signals, short-term surveillance trends, data quality, and responsible AI-assisted analyst workflows.
@@ -314,7 +318,7 @@ pip install -r requirements.txt
 Optional: create a local `.env` file for LLM-backed RAG generation:
 
 ```text
-OPENAI_API_KEY=your_openai_api_key_here
+OPENAI_API_KEY=
 OPENAI_MODEL=gpt-4.1-mini
 ```
 
@@ -440,4 +444,3 @@ Outputs are intended to support human analyst review. Model thresholds, risk sco
 - HHS Emergency Preparedness and Response: https://www.hhs.gov/programs/emergency-preparedness/index.html
 - WHO Public Health Surveillance: https://www.who.int/westernpacific/menu/mega-menu/emergencies/surveillance
 - WHO Epidemic Intelligence from Open Sources: https://www.who.int/initiatives/eios
-
