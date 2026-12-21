@@ -12,27 +12,13 @@ The Public Syndromic Surveillance Platform combines public CDC data with synthet
 
 Public HTTP demonstration. Use only public or synthetic data. Some actions are restricted and the address may change.
 
-**Explainable Public Health Signal Intelligence Using Public Aggregate and Synthetic Data**
+## Research question and scope
 
-The Public Syndromic Surveillance Platform is an applied public health informatics platform for reviewing unusual emergency department visit patterns, geographic risk signals, short-term surveillance trends, data quality, and responsible AI-assisted analyst workflows.
+When the share of emergency department visits for a syndrome changes, which states warrant review first, and how sensitive is that ranking to missing reports or model choice?
 
-The platform demonstrates how public aggregate and synthetic surveillance-style data can be transformed into explainable signal intelligence through ETL, feature engineering, anomaly detection, risk scoring, geospatial review, forecasting, retrieval-augmented question answering, and research-style documentation.
+### Public health significance
 
-This is an independent research platform. It is not an official public health system, clinical system, government system, or operational response tool.
-
-## Platform Purpose
-
-Public health teams often need to recognize unusual illness or injury patterns before confirmed diagnosis data are complete. Emergency department visit trends and syndrome categories can provide earlier awareness of respiratory illness, overdose-related harms, heat illness, gastrointestinal illness, injury patterns, mental health concerns, and other emerging conditions.
-
-This application demonstrates a modern surveillance analytics workflow that helps reviewers answer:
-
-- Which state, region, or syndrome should be reviewed first?
-- Is current activity unusual relative to recent baseline behavior?
-- Which syndrome is driving geographic risk?
-- How are anomaly and risk scores generated?
-- Is the data complete enough to support interpretation?
-- What does the forecast suggest, and how reliable is it?
-- What evidence exists in the repository to support the implementation?
+A large percentage increase can start from a very small baseline. In **Signal Review**, compare the observed share with its baseline, then check reporting coverage and neighboring periods before interpreting the ranking. Use public aggregates to examine observed patterns and synthetic examples to test known changes. This independent research project does not issue official alerts.
 
 ## Current Application Tabs
 
@@ -222,21 +208,20 @@ The signal detection workflow uses multiple interpretable components:
 
 ### Risk Scoring
 
-Risk score is a bounded 0-100 prioritization score that combines:
+The [scoring function](src/risk_scoring.py) combines four components for each state and syndrome. It rounds the sum to one decimal place and limits it to 0–100.
 
-- Statistical deviation severity
-- Positive recent growth
-- Isolation Forest anomaly flag
-- Recent anomaly persistence
+| Component | Calculation | Maximum points |
+|---|---|---:|
+| Deviation | 7 times the absolute rolling z-score | 35 |
+| Growth | 0.25 times positive percentage growth relative to seven observations earlier | 25 |
+| Isolation Forest | Add 25 when the model flags the observation | 25 |
+| Persistence | 15 times the fraction of seven observations flagged by either detector, counting the current observation and using seven as the denominator even with shorter histories | 15 |
 
-Risk levels:
+A score below 31 is Low. Moderate starts at 31, High at 61 and Critical at 81. For example, an absolute z-score of 2, growth of 40%, an Isolation Forest flag and three flagged observations in the last seven yield **55.4 (Moderate)**. This is a review priority. It does not estimate the probability of an outbreak.
 
-- Low
-- Moderate
-- High
-- Critical
+The [feature calculations](src/feature_engineering.py) include the current observation in the rolling baseline. A sharp decline can add deviation points even though growth contributes zero. Seven observations can span more than seven calendar days. Check the dates and direction of change before acting on the rank.
 
-Risk scores support analyst prioritization only. They do not confirm outbreaks, diagnoses, or official response needs.
+[Isolation Forest](src/anomaly_detection.py) uses visit share, rolling mean, z-score, growth and trend acceleration. The pipeline fits 200 trees with random seed 42 and skips model flagging when fewer than 20 rows are available.
 
 ### Forecasting
 
@@ -423,6 +408,18 @@ This platform supports research, demonstration, and technical evaluation only. I
 
 Outputs are intended to support human analyst review. Model thresholds, risk scores, forecasts, and assistant responses require validation, calibration, monitoring, and expert interpretation before any operational use.
 
+## Evaluation and benchmarking
+
+The following comparisons are proposed tests. Record the data snapshot, source, reporting frequency, model settings and commit for each run.
+
+| Question | Evaluation method |
+|---|---|
+| Does Isolation Forest add useful alerts? | On labeled synthetic events, compare z-score alone, Isolation Forest alone and the combined ranking at a fixed alert budget. Report precision, recall and delay to the first matching alert. |
+| How much does coverage affect ranking? | Remove selected reporting periods and measure how many of the top ten state and syndrome pairs remain in the top ten. |
+| Does forecasting improve on a simple baseline? | At successive historical cutoffs, compare each model with carrying forward the last observed value. Report mean absolute error by horizon and syndrome on held-out observations. |
+
+Fit models only on records available at each cutoff. Report public and synthetic results separately. Public observations without verified event labels cannot establish outbreak detection accuracy.
+
 ## Limitations
 
 - The dataset uses public aggregate and synthetic data, not live operational surveillance feeds.
@@ -433,7 +430,9 @@ Outputs are intended to support human analyst review. Model thresholds, risk sco
 - RAG responses depend on retrieved project context and should be reviewed by humans.
 - The system is not affiliated with, endorsed by, or operated by HHS, CDC, WHO, NSSP, BioSense, ESSENCE, or any government agency.
 
-## Future Roadmap
+## Future work and research directions
+
+First, compare rankings across reporting frequencies and measure how missing observations change alert persistence. Then test whether analyst feedback improves prioritization on a later, held-out period. Additional development goals include the following.
 
 - Scheduled public data refresh
 - County-level or jurisdiction-level risk views
@@ -445,6 +444,15 @@ Outputs are intended to support human analyst review. Model thresholds, risk sco
 - Ontology-aware retrieval using public health and clinical vocabularies
 - Privacy-preserving synthetic data simulation
 - Authenticated deployment with audit logging and role-based access
+
+## Related research and development
+
+These projects explore complementary stages of public health surveillance. Each runs independently. The links describe research topics and do not imply a shared data feed.
+
+| Companion project | What to explore |
+|---|---|
+| [HL7 Intelligence Pipeline](https://github.com/RahulJung/HL7-Intelligence-Pipeline) | Validate synthetic HL7 messages and trace failed submissions before interpreting facility counts. |
+| [AI-Assisted Public Health Surveillance Platform](https://github.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform) | Compare competing explanations for simulated alerts using model flags, reporting delays and source excerpts. |
 
 ## Official References
 
