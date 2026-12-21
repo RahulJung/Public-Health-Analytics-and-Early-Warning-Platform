@@ -1,5 +1,11 @@
 # Public Syndromic Surveillance Platform
 
+The Public Syndromic Surveillance Platform combines public CDC data with synthetic examples to explore where emergency department trends are changing. Compare states, check data coverage and test how the choice of forecasting model affects the outlook.
+
+## Independent review
+
+- [Download the reviewer guide (Word)](https://raw.githubusercontent.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/main/docs/Public_Health_Platforms_Reviewer_Guide.docx) — Start on page 4 for this platform’s three exercises (about 8 minutes).
+
 [Download the v1.1.0 local installation and testing guide (Word)](https://raw.githubusercontent.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/main/docs/Early-Warning-v1.1.0-Local-Guide.docx)
 
 [Early warning dashboard](http://18.222.197.233:8083/) · [EC2 deployment](EC2.md)
