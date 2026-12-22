@@ -109,6 +109,7 @@ Compare an observation with its baseline and inspect the filters for reviewing e
 Find the syndrome driving each region’s highest latest score.
 
 ![Geography — Find the syndrome driving each region’s highest latest score.](docs/screenshots/geography-v1.2.0.png)
+![Geography — Find the syndrome driving each region’s highest latest score.](docs/screenshots/geography-v1.2.1.png)
 
 </details>
 
@@ -118,6 +119,7 @@ Find the syndrome driving each region’s highest latest score.
 Check the selected series and model before reading the projected trend.
 
 ![Forecasts — Check the selected series and model before reading the projected trend.](docs/screenshots/forecasts-v1.2.0.png)
+![Forecasts — Check the selected series and model before reading the projected trend.](docs/screenshots/forecasts-v1.2.1.png)
 
 </details>
 
@@ -154,6 +156,7 @@ Review the inputs for a briefing on priority signals.
 Trace how a baseline and anomaly indicators contribute to a risk score.
 
 ![Models — Trace how a baseline and anomaly indicators contribute to a risk score.](docs/screenshots/models-v1.2.0.png)
+![Models — Trace how a baseline and anomaly indicators contribute to a risk score.](docs/screenshots/models-v1.2.1.png)
 
 </details>
 
