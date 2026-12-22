@@ -1,22 +1,38 @@
 # Public Syndromic Surveillance Platform
 
-Explore weekly public emergency department (ED) visit percentages from CDC and daily synthetic scenarios. Each source has its own model and risk history. Use the comparison view to examine coverage, reporting frequency and detector behavior.
+Which states warrant a closer look when the share of emergency department (ED) visits rises? Review public CDC observations, test the same workflow on generated scenarios and compare how often each model flags unusual activity.
 
-**[Release 1.2.0 · December 21, 2026 ET](RELEASE_NOTES.md)** · [Download the nine-page technical whitepaper](docs/Public_Health_Analytics_Modernization_White_Paper.pdf) · [Architecture](#system-architecture)
+[GitHub repository](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform) · **[Open the live dashboard](http://18.222.197.233:8083/)** · [Reviewer guide](docs/Public_Health_Platforms_Reviewer_Guide.docx) · [Technical white paper (PDF)](docs/Public_Health_Analytics_Modernization_White_Paper.pdf)
 
-![CDC ED Surveillance overview with Eastern refresh time, source counts and the latest flagged signals](docs/screenshots/overview-v1.2.0.png)
+> [!IMPORTANT]
+> The shared demonstration runs over public HTTP. Use public aggregates or synthetic examples only. Never enter patient information, confidential records or credentials. Some actions are restricted and the address may change.
 
-The screenshot shows the December 21 local review. Live values change as new observations arrive. Earlier installation guides and archived screenshots refer to previous releases.
+## [v1.2.0](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/releases/tag/v1.2.0)
 
-## Independent review
+**[Download the v1.2.0 source ZIP](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/archive/refs/tags/v1.2.0.zip)** · [Release notes](RELEASE_NOTES.md) · [Full changelog since v1.1.0](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/compare/v1.1.0...v1.2.0)
 
-- [Download the reviewer guide (Word)](https://raw.githubusercontent.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/main/docs/Public_Health_Platforms_Reviewer_Guide.docx) — Start on page 4 for this platform’s three exercises (about 8 minutes).
+CDC and synthetic observations now have separate models, forecasts and freshness dates. A third view compares their results. The automatic refresh follows the Eastern calendar, including daylight saving time.
 
-[Download the v1.1.0 local installation and testing guide (Word)](https://raw.githubusercontent.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/main/docs/Early-Warning-v1.1.0-Local-Guide.docx)
+## Live demonstration
 
-[Early warning dashboard](http://18.222.197.233:8083/) · [EC2 deployment](EC2.md)
+Allow about eight minutes for the three exercises on page 4 of the [reviewer guide](docs/Public_Health_Platforms_Reviewer_Guide.docx). For a quick tour, try these checks in the [dashboard](http://18.222.197.233:8083/).
 
-Public HTTP demonstration. Use only public or synthetic data. Some actions are restricted and the address may change.
+| Analysis view | What to try | What to check |
+|---|---|---|
+| CDC ED Surveillance | Open **Signals** and select a region and syndrome. Switch to **Full history**. | Compare the latest weekly percentage with its baseline and preceding weeks. |
+| Synthetic ED Simulation | Open **Forecasts** and choose a series with at least 20 dates. | Identify where daily generated observations end and projections begin. |
+| Comparative Analysis | Select a region available in both sources. | Compare coverage and weekly flag shares over the common dates. The two sources track different syndromes. |
+
+![CDC ED Surveillance overview with record counts and the latest flagged signals](docs/screenshots/overview-v1.2.0.png)
+
+[See every tab and the other two views](#screenshots)
+
+## Contents
+
+- [Research question and scope](#research-question-and-scope) · [Dashboard tabs](#current-application-tabs) · [Screenshots](#screenshots)
+- [Data and refresh](#data-and-refresh) · [Architecture](#system-architecture) · [Models and analytics](#models-and-analytics) · [Technical whitepaper](#technical-whitepaper)
+- [Local setup](#how-to-run) · [Testing](#testing) · [AWS deployment](#aws-deployment) · [Documentation](#documentation)
+- [Evaluation](#evaluation-and-benchmarking) · [Limitations](#limitations) · [Future work](#future-work-and-research-directions) · [Related research](#related-research-and-development) · [References and license](#references-and-license)
 
 ## Research question and scope
 
@@ -47,9 +63,117 @@ The sidebar shows controls for the active section only. Region and syndrome sele
 | Methods | Documents ingestion, cleaning, features, anomaly detection, forecasting, risk scoring, NLP, RAG, and synthetic HL7 concepts. |
 | Whitepaper | Research-paper style explanation of the problem, architecture, models, LLM/RAG design, evaluation, governance, limitations, and repository evidence. |
 
-## Interface examples
+## Screenshots
 
-[Earlier dashboard screenshots](docs/screenshots/) document previous releases. To inspect the current views, [run the application locally](#how-to-run). Open **Methods** for an analyst guide or **Whitepaper** for the full report and PDF.
+These local v1.2.0 captures show the two additional views and all ten tabs shared by CDC and simulation. The tab examples use CDC data. Live values change with each refresh.
+
+<details>
+<summary>Synthetic ED Simulation</summary>
+
+Check the simulation notice and the date of the last generated observation.
+
+![Synthetic ED Simulation — Check the simulation notice and the date of the last generated observation.](docs/screenshots/synthetic-ed-simulation-v1.2.0.png)
+
+</details>
+
+<details>
+<summary>Comparative Analysis</summary>
+
+Compare coverage and signal counts for the shared reporting window.
+
+![Comparative Analysis — Compare coverage and signal counts for the shared reporting window.](docs/screenshots/comparative-analysis-v1.2.0.png)
+
+</details>
+
+<details>
+<summary>Overview</summary>
+
+Read the platform totals separately from the selected source’s latest signal snapshot.
+
+![Overview — Read the platform totals separately from the selected source’s latest signal snapshot.](docs/screenshots/overview-v1.2.0.png)
+
+</details>
+
+<details>
+<summary>Signals</summary>
+
+Compare an observation with its baseline and inspect the filters for reviewing earlier dates.
+
+![Signals — Compare an observation with its baseline and inspect the filters for reviewing earlier dates.](docs/screenshots/signals-v1.2.0.png)
+
+</details>
+
+<details>
+<summary>Geography</summary>
+
+Find the syndrome driving each region’s highest latest score.
+
+![Geography — Find the syndrome driving each region’s highest latest score.](docs/screenshots/geography-v1.2.0.png)
+
+</details>
+
+<details>
+<summary>Forecasts</summary>
+
+Check the selected series and model before reading the projected trend.
+
+![Forecasts — Check the selected series and model before reading the projected trend.](docs/screenshots/forecasts-v1.2.0.png)
+
+</details>
+
+<details>
+<summary>Data Quality</summary>
+
+Check coverage and missing values before interpreting changes.
+
+![Data Quality — Check coverage and missing values before interpreting changes.](docs/screenshots/data-quality-v1.2.0.png)
+
+</details>
+
+<details>
+<summary>Ask a Question</summary>
+
+Explore the suggested questions for the selected source.
+
+![Ask a Question — Explore the suggested questions for the selected source.](docs/screenshots/ask-a-question-v1.2.0.png)
+
+</details>
+
+<details>
+<summary>Policy Brief</summary>
+
+Review the inputs for a briefing on priority signals.
+
+![Policy Brief — Review the inputs for a briefing on priority signals.](docs/screenshots/policy-brief-v1.2.0.png)
+
+</details>
+
+<details>
+<summary>Models</summary>
+
+Trace how a baseline and anomaly indicators contribute to a risk score.
+
+![Models — Trace how a baseline and anomaly indicators contribute to a risk score.](docs/screenshots/models-v1.2.0.png)
+
+</details>
+
+<details>
+<summary>Methods</summary>
+
+Follow the workflow from source data to analyst review.
+
+![Methods — Follow the workflow from source data to analyst review.](docs/screenshots/methods-v1.2.0.png)
+
+</details>
+
+<details>
+<summary>Whitepaper</summary>
+
+Read the technical report or download the dated PDF.
+
+![Whitepaper — Read the technical report or download the dated PDF.](docs/screenshots/whitepaper-v1.2.0.png)
+
+</details>
 
 In **Signals**, switch between the latest observation for each series and full history. Filter by region, syndrome, risk or flag status. The CSV includes all matching rows. Overview instead counts flags on one latest date. Geography displays each region’s highest latest syndrome score.
 
@@ -238,7 +362,13 @@ python -m pytest -q
 
 For a manual check, open the same region in both source views, confirm their syndrome choices differ and select a forecast window with fewer than 20 dates. The app should explain the missing forecast. Compare the same region within the overlapping window in Comparative Analysis. These checks address software behavior. Event detection accuracy requires a separate labeled evaluation.
 
+## AWS deployment
+
+Follow the [EC2 deployment guide](EC2.md) to rebuild the dashboard and refresh worker together. Preserve the shared data volume across upgrades. Verify both services and compare **Last Successful Refresh** with the two observation dates. Each source can have a different latest date after a successful run.
+
 ## Documentation
+
+The [v1.1.0 installation guide](docs/Early-Warning-v1.1.0-Local-Guide.docx) covers the previous release. Use [How to Run](#how-to-run) for v1.2.0.
 
 Key documentation files:
 
@@ -318,9 +448,11 @@ These projects explore complementary stages of public health surveillance. Each 
 | [HL7 Intelligence Pipeline](https://github.com/RahulJung/HL7-Intelligence-Pipeline) | Validate synthetic HL7 messages and trace failed submissions before interpreting facility counts. |
 | [AI-Assisted Public Health Surveillance Platform](https://github.com/RahulJung/AI-Assisted-Public-Health-Surveillance-Platform) | Compare competing explanations for simulated alerts using model flags, reporting delays and source excerpts. |
 
-## Official References
+## References and license
 
 - CDC National Syndromic Surveillance Program: https://www.cdc.gov/nssp/
 - HHS Emergency Preparedness and Response: https://www.hhs.gov/programs/emergency-preparedness/index.html
 - WHO Public Health Surveillance: https://www.who.int/westernpacific/menu/mega-menu/emergencies/surveillance
 - WHO Epidemic Intelligence from Open Sources: https://www.who.int/initiatives/eios
+
+Released under the [MIT License](LICENSE).
