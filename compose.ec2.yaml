@@ -11,8 +11,8 @@ services:
       OPENBLAS_NUM_THREADS: "1"
       OMP_NUM_THREADS: "1"
       STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
-    mem_limit: 500m
-    memswap_limit: 1g
+    mem_limit: 700m
+    memswap_limit: 1400m
   refresh:
     image: health-early
     command: ["python", "-m", "src.refresh"]

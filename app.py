@@ -17,12 +17,10 @@ load_dotenv(ROOT / ".env")
 from src.config import ROOT_DIR, load_config
 from src.refresh import refresh_if_due
 from src.timekeeping import display_refresh, reporting_date
-from src.forecasting import forecast_series
 from src.visualization import plot_trend_with_anomalies, plot_national_overview, plot_forecast
 from src.geospatial import STATE_CENTROIDS, latest_geospatial_risk, plot_geospatial_risk
 from src.hl7_generator import generate_hl7_batch
 from src.nlp_classifier import classify_chief_complaint
-from src.rag_assistant import answer_rag_question
 
 
 APP_TITLE = "Public Syndromic Surveillance Platform"
@@ -155,6 +153,19 @@ st.markdown(
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
+    /* Streamlit's newer radio control uses React Aria containers. */
+    :is(.st-key-analysis_view, .st-key-dashboard_page),
+    :is(.st-key-analysis_view, .st-key-dashboard_page) :is(.stRadio, [role="radiogroup"], [data-testid="stRadioOption"]) {
+        width: 100%;
+        max-width: 100%;
+    }
+    :is(.st-key-analysis_view, .st-key-dashboard_page) [data-testid="stRadioOption"] > div {
+        width: 100%;
+        justify-content: center;
+    }
+    :is(.st-key-analysis_view, .st-key-dashboard_page) [data-testid="stRadioOption"] > div > div:first-child:not([data-testid="stMarkdownContainer"]) {
+        display: none;
+    }
     /* Selectable navigation reports the active page back to Python. */
     :is(.st-key-analysis_view, .st-key-dashboard_page) [role="radiogroup"] {
         display: grid;
@@ -164,7 +175,7 @@ st.markdown(
     .st-key-dashboard_page [role="radiogroup"] {
         grid-template-columns: repeat(5, minmax(0, 1fr));
     }
-    :is(.st-key-analysis_view, .st-key-dashboard_page) label[data-baseweb="radio"] {
+    :is(.st-key-analysis_view, .st-key-dashboard_page) label:is([data-baseweb="radio"], [data-testid="stRadioOption"]) {
         margin: 0;
         min-height: 3rem;
         padding: .55rem .3rem;
@@ -175,38 +186,38 @@ st.markdown(
         border-radius: .6rem;
         color: #204c48;
     }
-    :is(.st-key-analysis_view, .st-key-dashboard_page) label[data-baseweb="radio"] p {
+    :is(.st-key-analysis_view, .st-key-dashboard_page) label:is([data-baseweb="radio"], [data-testid="stRadioOption"]) p {
         color: inherit;
         font-size: 1rem;
         font-weight: 650;
     }
-    :is(.st-key-analysis_view, .st-key-dashboard_page) label[data-baseweb="radio"] > div:first-child {
+    :is(.st-key-analysis_view, .st-key-dashboard_page) label:is([data-baseweb="radio"], [data-testid="stRadioOption"]) > div:first-child {
         position: absolute;
         opacity: 0;
     }
-    :is(.st-key-analysis_view, .st-key-dashboard_page) label[data-baseweb="radio"]:hover {
+    :is(.st-key-analysis_view, .st-key-dashboard_page) label:is([data-baseweb="radio"], [data-testid="stRadioOption"]):hover {
         border-color: #08645e;
         background: #dff3ee;
     }
     .stTabs button[role="tab"][aria-selected="true"],
-    :is(.st-key-analysis_view, .st-key-dashboard_page) label[data-baseweb="radio"]:has(input:checked) {
+    :is(.st-key-analysis_view, .st-key-dashboard_page) label:is([data-baseweb="radio"], [data-testid="stRadioOption"]):has(input:checked) {
         --active-ink: #10534e;
         background: #d9f3ed;
         border-color: #32988a;
         box-shadow: inset 0 -3px #238478;
         color: var(--active-ink);
     }
-    .st-key-analysis_view label[data-baseweb="radio"]:has(input:checked) {
+    .st-key-analysis_view label:is([data-baseweb="radio"], [data-testid="stRadioOption"]):has(input:checked) {
         --active-ink: #174a78;
         background: #e1efff;
         border-color: #6398cb;
         box-shadow: inset 0 -3px #447fb7;
     }
     .stTabs button[role="tab"][aria-selected="true"] p,
-    :is(.st-key-analysis_view, .st-key-dashboard_page) label[data-baseweb="radio"]:has(input:checked) p {
+    :is(.st-key-analysis_view, .st-key-dashboard_page) label:is([data-baseweb="radio"], [data-testid="stRadioOption"]):has(input:checked) p {
         color: var(--active-ink);
     }
-    label[data-baseweb="radio"]:has(input:focus-visible) {outline: 3px solid #2563eb;}
+    label:is([data-baseweb="radio"], [data-testid="stRadioOption"]):has(input:focus-visible) {outline: 3px solid #2563eb;}
     @media (max-width: 850px) {
         .st-key-dashboard_page [role="radiogroup"] {grid-template-columns: repeat(2, minmax(0, 1fr));}
         .st-key-analysis_view [role="radiogroup"] {grid-template-columns: 1fr;}
@@ -248,7 +259,8 @@ with st.sidebar:
     controls = st.container()
 
 
-@st.cache_data(max_entries=2)
+# Share one read-only snapshot. View-specific transformations create their own frames.
+@st.cache_resource(max_entries=1)
 def load_data(version):
     return pd.read_csv(processed_path, parse_dates=["date"])
 
@@ -676,7 +688,10 @@ with controls:
             st.info("Choose an end date to complete the range.")
             st.stop()
         start_date, end_date = map(pd.Timestamp, period)
-    filtered_df = data[data["date"].between(start_date, end_date)].copy()
+    if not comparing and start_date == first and end_date == last:
+        filtered_df = data
+    else:
+        filtered_df = data[data["date"].between(start_date, end_date)]
     if filtered_df.empty:
         st.info("No observations in this period. Widen the date range.")
         st.stop()
@@ -721,6 +736,11 @@ if comparing:
         with panel:
             comparison_panel(filtered_df[filtered_df["source"] == key], SOURCE_LABELS[key])
 
+
+if page in {"Forecasts", "Models"}:
+    from src.forecasting import forecast_series
+if page in {"Ask a Question", "Policy Brief", "Methods"}:
+    from src.rag_assistant import answer_rag_question
 
 if page == "Overview":
     st.subheader("What this platform does")

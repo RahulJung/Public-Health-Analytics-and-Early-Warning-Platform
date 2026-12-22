@@ -7,8 +7,13 @@ from datetime import datetime, timedelta, timezone
 from filelock import FileLock
 
 from .config import ROOT_DIR, load_config
-from .pipeline import run_pipeline
 from .timekeeping import EASTERN, reporting_date
+
+
+def run_pipeline(force_refresh):
+    # Do not load the training stack for a dashboard cache hit.
+    from .pipeline import run_pipeline as build_snapshot
+    return build_snapshot(force_refresh=force_refresh)
 
 
 def refresh_if_due(force=False):
