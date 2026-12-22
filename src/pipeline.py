@@ -1,3 +1,5 @@
+import pandas as pd
+
 from .config import load_config
 from .data_ingestion import load_or_fetch_data
 from .data_cleaning import clean_syndromic_data, save_processed_data
@@ -15,6 +17,19 @@ def run_pipeline(force_refresh: bool = False):
     cfg = load_config()
     raw = load_or_fetch_data(force_refresh=force_refresh)
     clean = clean_syndromic_data(raw)
+    scored = pd.concat(
+        [score_source(group, cfg) for _, group in clean.groupby("source")],
+        ignore_index=True,
+    )
+    save_processed_data(scored)
+    scored.attrs["cdc_fetched"] = raw.attrs["cdc_fetched"]
+    return scored
+
+
+def score_source(clean, cfg):
+    """Fit features, anomaly model and risk history within one source."""
+    if clean["source"].nunique(dropna=False) != 1:
+        raise ValueError("Scoring requires exactly one data source.")
     featured = add_features(clean, rolling_window=int(cfg["model"]["rolling_window"]))
     detected = detect_anomalies(
         featured,
@@ -23,7 +38,6 @@ def run_pipeline(force_refresh: bool = False):
     )
     scored = assign_risk_scores(detected)
     scored["alert_explanation"] = scored.apply(explain_alert, axis=1)
-    save_processed_data(scored)
     return scored
 
 

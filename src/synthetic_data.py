@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from .config import ROOT_DIR
+from .timekeeping import reporting_date
 
 
 DEFAULT_STATES = [
@@ -89,7 +90,7 @@ def _outbreak_multiplier(date: pd.Timestamp, state: str, syndrome: str) -> tuple
 
 def generate_synthetic_syndromic_data(
     start_date: str = "2023-01-01",
-    end_date: str = "2026-04-30",
+    end_date: str | None = None,
     states: list[str] | None = None,
     syndromes: list[str] | None = None,
     seed: int = 42,
@@ -103,13 +104,13 @@ def generate_synthetic_syndromic_data(
     if unknown:
         raise ValueError(f"Unknown syndrome profile(s): {unknown}")
 
-    dates = pd.date_range(start_date, end_date, freq="D")
+    dates = pd.date_range(start_date, end_date or reporting_date(), freq="D")
     state_volume = {state: rng.integers(700, 4200) for state in states}
     state_effect = {state: rng.lognormal(mean=0, sigma=0.16) for state in states}
     rows = []
 
-    for state in states:
-        for date in dates:
+    for date in dates:
+        for state in states:
             dow_factor = _weekday_factor(date.dayofweek)
             visit_mean = state_volume[state] * dow_factor * rng.lognormal(mean=0, sigma=0.05)
             total_ed_visits = max(50, _negative_binomial(rng, visit_mean, dispersion=320))
@@ -118,7 +119,7 @@ def generate_synthetic_syndromic_data(
                 profile = SYNDROME_PROFILES[syndrome]
                 seasonal = _seasonal_factor(date.dayofyear, profile["peak_day"], profile["season_amp"])
                 outbreak_factor, outbreak_flag, event_id = _outbreak_multiplier(date, state, syndrome)
-                secular = 1 + 0.03 * ((date.year - dates[0].year) / max(dates[-1].year - dates[0].year, 1))
+                secular = 1 + 0.03 * ((date.year - dates[0].year) / 3)
                 expected_pct = profile["baseline"] * seasonal * state_effect[state] * dow_factor * secular * outbreak_factor
                 expected_pct = float(np.clip(expected_pct, 0.01, 35.0))
                 syndrome_visits = _negative_binomial(
@@ -158,7 +159,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Generate synthetic aggregate syndromic surveillance data.")
     parser.add_argument("--output", default="data/raw/synthetic_syndromic_surveillance.csv")
     parser.add_argument("--start-date", default="2023-01-01")
-    parser.add_argument("--end-date", default="2026-04-30")
+    parser.add_argument("--end-date", default=None, help="Defaults to today (Eastern Time)")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
     df = generate_synthetic_syndromic_data(start_date=args.start_date, end_date=args.end_date, seed=args.seed)

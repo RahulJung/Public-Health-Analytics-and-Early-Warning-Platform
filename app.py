@@ -9,11 +9,14 @@ from dotenv import load_dotenv
 # 2. Load environment variables such as OPENAI_API_KEY from .env.
 # 3. Build the Streamlit dashboard from processed surveillance data.
 ROOT = Path(__file__).resolve().parent
+PAPER_PDF = ROOT / "docs/Public_Health_Analytics_Modernization_White_Paper.pdf"
+ARCHITECTURE = ROOT / "docs/whitepaper_assets/source_architecture.png"
 sys.path.append(str(ROOT))
 load_dotenv(ROOT / ".env")
 
 from src.config import ROOT_DIR, load_config
-from src.pipeline import run_pipeline
+from src.refresh import refresh_if_due
+from src.timekeeping import display_refresh, reporting_date
 from src.forecasting import forecast_series
 from src.visualization import plot_trend_with_anomalies, plot_national_overview, plot_forecast
 from src.geospatial import STATE_CENTROIDS, latest_geospatial_risk, plot_geospatial_risk
@@ -49,62 +52,25 @@ st.markdown(
     """
     <style>
     .stApp {background: #f4f7f6;}
-    .block-container {padding-top: 1.1rem; max-width: 1240px;}
+    [data-testid="stSidebar"] [data-testid="stMetricValue"] {
+        font-size: 1.2rem;
+        line-height: 1.5;
+    }
+    .block-container {padding-top: 4rem; max-width: 1240px;}
     h1, h2, h3, h4 {color: #1f2933;}
-    .hero {
-        background: linear-gradient(135deg, #ffffff 0%, #edf8f5 100%);
-        border: 1px solid #d8dfdd;
-        border-radius: 12px;
-        padding: 28px 34px;
-        margin: 0 auto 18px auto;
-        max-width: 1160px;
-        box-shadow: 0 8px 24px rgba(31, 41, 51, 0.07);
+    .masthead {
+        padding: 0.5rem 0 0.25rem;
     }
-    .hero h1 {
-        margin: 0 0 8px 0;
-        color: #1f2933;
-        font-size: 2.55rem;
-        line-height: 1.15;
+    .masthead h1 {
+        font-size: clamp(1.55rem, 3vw, 2.15rem);
+        line-height: 1.18;
+        padding: 0;
+        margin: 0;
+        color: #143e3b;
     }
-    .hero p {
-        color: #3e4c59;
-        font-size: 1.02rem;
-        line-height: 1.55;
-        margin: 0 0 12px 0;
-    }
-    .badge {
-        display: inline-block;
-        background: #e7f5f2;
-        color: #115e59;
-        border: 1px solid #a7d7cf;
-        border-radius: 6px;
-        padding: 5px 9px;
-        margin: 0 6px 6px 0;
-        font-size: 0.78rem;
-        font-weight: 700;
-    }
-    .hero-actions {
-        display: flex;
-        gap: 10px;
-        flex-wrap: wrap;
-        margin: 16px 0 12px 0;
-    }
-    .hero-button {
-        border-radius: 8px;
-        padding: 10px 14px;
-        font-weight: 800;
-        font-size: 0.92rem;
-        display: inline-block;
-    }
-    .hero-button.primary {
-        background: #0f766e;
-        color: #ffffff;
-        border: 1px solid #0f766e;
-    }
-    .hero-button.secondary {
-        background: #ffffff;
-        color: #115e59;
-        border: 1px solid #b7d8d2;
+    .masthead p {
+        margin: 0.4rem 0 0;
+        color: #48615f;
     }
     .section-heading {
         color: #1f2933;
@@ -133,52 +99,6 @@ st.markdown(
         line-height: 1.45;
         margin: 0;
     }
-    .context-heading {
-        color: #1f2933;
-        border-left: 6px solid #0f766e;
-        padding-left: 12px;
-        margin: 22px 0 8px 0;
-        font-size: 1.45rem;
-        font-weight: 800;
-    }
-    .context-intro {
-        max-width: 880px;
-        color: #3e4c59;
-        line-height: 1.45;
-        margin-bottom: 8px;
-    }
-    .context-card {
-        background: #ffffff;
-        border: 1px solid #d8dfdd;
-        border-radius: 8px;
-        padding: 18px 18px;
-        min-height: 188px;
-        box-shadow: 0 2px 8px rgba(31, 41, 51, 0.07);
-        margin-top: 12px;
-    }
-    .context-card h4 {
-        color: #1f2933;
-        font-size: 1.05rem;
-        margin: 0 0 8px 0;
-    }
-    .context-card p, .context-card li {
-        color: #52605c;
-        font-size: 0.94rem;
-        line-height: 1.45;
-    }
-    .context-card ul {
-        margin: 0;
-        padding-left: 1.1rem;
-    }
-    .disclaimer {
-        background: #fff7ed;
-        color: #7c2d12;
-        border: 1px solid #fed7aa;
-        border-radius: 8px;
-        padding: 14px 16px;
-        margin-top: 16px;
-        font-weight: 600;
-    }
     .reference-box {
         background: #ffffff;
         border: 1px solid #d8dfdd;
@@ -186,25 +106,129 @@ st.markdown(
         padding: 14px 16px;
         margin-top: 12px;
     }
-    div[data-testid="stTabs"] div[role="tablist"] {
-        flex-wrap: wrap;
-        gap: 6px 8px;
+    /* Keep every destination visible, including when the sidebar is open. */
+    .stTabs [role="tablist"] {
+        display: grid !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.45rem;
+        height: auto;
+        padding: 0.25rem 0.15rem 0.85rem;
+        overflow: visible;
+        border-bottom: 1px solid #c9d9d6;
     }
-    div[data-testid="stTabs"] button[role="tab"] {
-        font-size: 1.08rem;
-        font-weight: 800;
-        color: #334e4a;
-        padding: 12px 14px;
-        border-radius: 8px 8px 0 0;
+    .stTabs .stTabs [role="tablist"] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
-        color: #0f766e;
-        border-bottom: 3px solid #0f766e;
-        background: #e7f5f2;
+    .stTabs [data-baseweb="tab-highlight"],
+    .stTabs [data-baseweb="tab-border"] {display: none;}
+    .stTabs button[role="tab"] {
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        min-height: 3.15rem;
+        padding: 0.65rem 0.35rem;
+        justify-content: center;
+        background: #fff;
+        border: 1px solid #a9c5c0;
+        border-radius: 0.6rem;
+        color: #204c48;
+        cursor: pointer;
     }
-    div[data-testid="stTabs"] button[role="tab"] p {
-        font-size: 1.08rem;
-        font-weight: 800;
+    .stTabs button[role="tab"] p {
+        font-size: 1rem;
+        line-height: 1.25;
+        font-weight: 650;
+        color: inherit;
+        white-space: normal;
+        text-align: center;
+    }
+    .stTabs button[role="tab"]:hover {
+        background: #dff3ee;
+        border-color: #0f766e;
+    }
+    .stTabs button[role="tab"]:focus-visible {
+        outline: 3px solid #2563eb;
+        outline-offset: 2px;
+    }
+    @media (max-width: 850px) {
+        .stTabs [role="tablist"], .stTabs .stTabs [role="tablist"] {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    /* Selectable navigation reports the active page back to Python. */
+    :is(.st-key-analysis_view, .st-key-dashboard_page) [role="radiogroup"] {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: .45rem;
+    }
+    .st-key-dashboard_page [role="radiogroup"] {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    :is(.st-key-analysis_view, .st-key-dashboard_page) label[data-baseweb="radio"] {
+        margin: 0;
+        min-height: 3rem;
+        padding: .55rem .3rem;
+        justify-content: center;
+        text-align: center;
+        background: white;
+        border: 1px solid #a9c5c0;
+        border-radius: .6rem;
+        color: #204c48;
+    }
+    :is(.st-key-analysis_view, .st-key-dashboard_page) label[data-baseweb="radio"] p {
+        color: inherit;
+        font-size: 1rem;
+        font-weight: 650;
+    }
+    :is(.st-key-analysis_view, .st-key-dashboard_page) label[data-baseweb="radio"] > div:first-child {
+        position: absolute;
+        opacity: 0;
+    }
+    :is(.st-key-analysis_view, .st-key-dashboard_page) label[data-baseweb="radio"]:hover {
+        border-color: #08645e;
+        background: #dff3ee;
+    }
+    .stTabs button[role="tab"][aria-selected="true"],
+    :is(.st-key-analysis_view, .st-key-dashboard_page) label[data-baseweb="radio"]:has(input:checked) {
+        --active-ink: #10534e;
+        background: #d9f3ed;
+        border-color: #32988a;
+        box-shadow: inset 0 -3px #238478;
+        color: var(--active-ink);
+    }
+    .st-key-analysis_view label[data-baseweb="radio"]:has(input:checked) {
+        --active-ink: #174a78;
+        background: #e1efff;
+        border-color: #6398cb;
+        box-shadow: inset 0 -3px #447fb7;
+    }
+    .stTabs button[role="tab"][aria-selected="true"] p,
+    :is(.st-key-analysis_view, .st-key-dashboard_page) label[data-baseweb="radio"]:has(input:checked) p {
+        color: var(--active-ink);
+    }
+    label[data-baseweb="radio"]:has(input:focus-visible) {outline: 3px solid #2563eb;}
+    @media (max-width: 850px) {
+        .st-key-dashboard_page [role="radiogroup"] {grid-template-columns: repeat(2, minmax(0, 1fr));}
+        .st-key-analysis_view [role="radiogroup"] {grid-template-columns: 1fr;}
+    }
+    /* Base Web renders empty multiselect prompts as text beside the search input. */
+    [data-baseweb="select"]:has(input:enabled) > div:first-child {
+        background: #fff;
+        border: 1px solid #789590;
+        color: #203e3c;
+    }
+    [data-baseweb="select"]:has(input:enabled):hover > div:first-child {
+        border-color: #27786f;
+    }
+    [data-baseweb="select"]:focus-within > div:first-child {
+        border-color: #116c64;
+        box-shadow: 0 0 0 2px #bce3de;
+    }
+    .stMultiSelect [data-baseweb="select"]:has(input:enabled) > div:first-child > div:first-child > div:not(:has(input)):not([data-baseweb="tag"]),
+    [data-baseweb="select"] input:enabled::placeholder {
+        color: #344d52;
+        opacity: 1;
+        font-weight: 500;
     }
     </style>
     """,
@@ -219,22 +243,20 @@ processed_path = ROOT_DIR / cfg["data"]["processed_path"]
 # Sidebar: data source controls.
 with st.sidebar:
     st.header("Surveillance Controls")
-    st.subheader("Data Source")
+    st.caption("Refresh updates both views.")
     refresh = st.button("Fetch / Refresh CDC Data")
-    st.caption("CDC public NSSP Emergency Department Visit Trajectories API.")
+    controls = st.container()
 
 
-@st.cache_data(show_spinner=True)
-def load_data(refresh_flag: bool = False):
-    #     # If the user requests a refresh or no processed file exists, run the ETL/model pipeline.
-    # Otherwise, load the cached processed CSV for fast dashboard startup.
-    if refresh_flag or not processed_path.exists():
-        return run_pipeline(force_refresh=refresh_flag)
+@st.cache_data(max_entries=2)
+def load_data(version):
     return pd.read_csv(processed_path, parse_dates=["date"])
 
 
 try:
-    df = load_data(refresh)
+    refresh_status = refresh_if_due(force=refresh)
+    version = processed_path.stat().st_mtime_ns
+    df = load_data(version)
 except Exception as exc:
     st.error("Unable to load surveillance data.")
     st.exception(exc)
@@ -244,53 +266,35 @@ if df.empty:
     st.warning("No data available.")
     st.stop()
 
-states = sorted(df["state"].dropna().unique())
-syndromes = sorted(df["syndrome"].dropna().unique())
-min_date = pd.to_datetime(df["date"]).min().date()
-max_date = pd.to_datetime(df["date"]).max().date()
-series_counts = df.groupby(["state", "syndrome"]).size().sort_values(ascending=False)
-default_state, default_syndrome = series_counts.index[0] if not series_counts.empty else (states[0], syndromes[0])
+@st.fragment(run_every="5m")
+def check_refresh():
+    status = refresh_if_due()
+    if processed_path.stat().st_mtime_ns != version or status != refresh_status:
+        st.rerun()
 
 
-# Sidebar: compact grouped filters.
+check_refresh()
+SOURCE_LABELS = {"cdc_public": "CDC data", "synthetic": "Synthetic data", "sample": "Sample data"}
+source_dates = df.groupby("source")["date"].max() if "source" in df else {}
+cdc_date = source_dates.get("cdc_public")
+synthetic_date = source_dates.get("synthetic")
 with st.sidebar:
-    st.subheader("Geography")
-    default_state_index = states.index(default_state) if default_state in states else 0
-    state = st.selectbox("State / Region", states, index=default_state_index)
+    st.subheader("Data Freshness")
+    st.caption("All records, independent of dashboard filters")
+    st.metric("Latest CDC Data", str(cdc_date.date()) if pd.notna(cdc_date) else "Unavailable")
+    st.metric("Latest Synthetic Data", str(synthetic_date.date()) if pd.notna(synthetic_date) else "Unavailable")
+    success = refresh_status.get("success")
+    st.metric("Last Successful Refresh", display_refresh(success) if success else "Unknown")
+    st.caption("Eastern Time · Daily refresh after local midnight.")
 
-    st.subheader("Syndrome Category")
-    default_syndrome_index = syndromes.index(default_syndrome) if default_syndrome in syndromes else 0
-    syndrome = st.selectbox("Syndrome / Condition", syndromes, index=default_syndrome_index)
-
-    st.subheader("Time Period")
-    date_range = st.date_input("Date Range", value=(min_date, max_date), min_value=min_date, max_value=max_date)
-
-    st.subheader("Model Settings")
-    forecast_models = ["Auto (Best Backtest)", "ARIMA", "Prophet", "Exponential Smoothing", "Moving Average"]
-    default_forecast_model = cfg["model"].get("forecast_model", "Auto (Best Backtest)")
-    default_forecast_index = forecast_models.index(default_forecast_model) if default_forecast_model in forecast_models else 0
-    forecast_model = st.selectbox("Forecast Model", forecast_models, index=default_forecast_index)
-
-    st.subheader("Display Options")
-    top_n = st.slider("Rows to Show", min_value=5, max_value=25, value=10)
-
-
-if isinstance(date_range, tuple) and len(date_range) == 2:
-    start_date, end_date = pd.to_datetime(date_range[0]), pd.to_datetime(date_range[1])
+if not refresh_status["ok"]:
+    st.warning("CDC refresh failed. Showing cached or sample data. Automatic retries run hourly.")
+if pd.isna(cdc_date):
+    st.warning("No verified CDC observation date is available.")
 else:
-    start_date, end_date = pd.to_datetime(min_date), pd.to_datetime(max_date)
-
-filtered_df = df[(df["date"] >= start_date) & (df["date"] <= end_date)].copy()
-if filtered_df.empty:
-    st.warning("No records match the selected time period.")
-    st.stop()
-
-latest_date = filtered_df["date"].max()
-latest_rows = filtered_df[filtered_df["date"] == latest_date]
-latest_alerts = latest_rows[latest_rows["any_anomaly"]]
-high_risk = latest_rows[latest_rows["risk_level"].isin(["High", "Critical"])]
-highest_risk_row = latest_rows.sort_values("risk_score", ascending=False).head(1)
-highest_risk_state = highest_risk_row["state"].iloc[0] if not highest_risk_row.empty else "N/A"
+    age = (reporting_date() - cdc_date.date()).days
+    if age > cfg["data"].get("cdc_stale_days", 14):
+        st.warning(f"CDC data is stale. The latest observation is {cdc_date.date()} ({age} days old).")
 
 
 def completeness_score(data: pd.DataFrame) -> float:
@@ -380,7 +384,7 @@ def style_signal_table(table: pd.DataFrame):
             "Baseline": "{:.3f}",
             "Deviation": "{:.1f}%",
             "Risk Score": "{:.1f}",
-            "Anomaly Score": "{:.2f}",
+            "Z-score": "{:.2f}",
         }, na_rep="N/A")
         .apply(highlight_row, axis=1)
         .set_properties(**{
@@ -459,42 +463,31 @@ def style_model_output_table(table: pd.DataFrame):
     )
 
 
-def alert_intelligence(data: pd.DataFrame, risk_filter: list[str] | None = None) -> pd.DataFrame:
-    #     # 1. Keep the latest row for every state/syndrome pair.
-    # 2. Optionally filter to selected risk levels.
-    # 3. Add analyst-facing fields and recommended review actions.
-    # 4. Return a compact alert table sorted by priority.
-    latest = data.sort_values("date").groupby(["state", "syndrome"], as_index=False).tail(1).copy()
-    if risk_filter:
-        latest = latest[latest["risk_level"].isin(risk_filter)]
-    latest["Visit Count"] = "N/A"
-    latest["Anomaly Score"] = latest[["zscore_severity", "isolation_score"]].fillna(0).max(axis=1).round(2)
-    latest["Observed Value"] = latest["visit_percentage"].round(3)
-    latest["Baseline"] = latest["rolling_mean"].round(3)
-    latest["Deviation"] = (
-        ((latest["visit_percentage"] - latest["rolling_mean"]) / latest["rolling_mean"].replace(0, pd.NA)) * 100
-    ).round(1)
-    latest["Risk Score"] = latest["risk_score"].round(1)
-    latest["Review Note"] = latest["risk_level"].map(action_for_risk)
-    latest = latest.sort_values(["risk_score", "Anomaly Score"], ascending=False)
-    return latest.rename(columns={
-        "state": "Region / State",
-        "syndrome": "Syndrome / Category",
-        "risk_level": "Risk Level",
-    })[
-        [
-            "Region / State",
-            "Syndrome / Category",
-            "Visit Count",
-            "Observed Value",
-            "Baseline",
-            "Deviation",
-            "Anomaly Score",
-            "Risk Score",
-            "Risk Level",
-            "Review Note",
-        ]
-    ]
+def show_forecast_source(data, region, category):
+    series = data[(data["state"] == region) & (data["syndrome"] == category)]
+    labels = series["source"].map(SOURCE_LABELS).dropna().unique() if "source" in series else []
+    label = ", ".join(labels) or "Unknown source"
+    st.markdown(f"**Forecast input** · {label} · {len(series):,} observations")
+
+
+def signal_table(rows: pd.DataFrame) -> pd.DataFrame:
+    """Build the same review columns for the visible page and full CSV."""
+    table = rows[["date", "state", "syndrome", "risk_level", "risk_score",
+                  "any_anomaly", "visit_percentage", "rolling_mean", "source"]].copy()
+    table.columns = ["Date", "Region", "Syndrome / Category", "Risk Level", "Risk Score",
+                     "Flagged", "Observed Value", "Baseline", "Source"]
+    table["Date"] = table["Date"].dt.strftime("%Y-%m-%d")
+    table["Source"] = table["Source"].map(SOURCE_LABELS)
+    table["Flagged"] = table["Flagged"].map({True: "Yes", False: "No"})
+    baseline = rows["rolling_mean"].replace(0, float("nan"))
+    table.insert(8, "Deviation", ((rows["visit_percentage"] / baseline - 1) * 100).round(1))
+    table.insert(9, "Detector", (rows["zscore_anomaly"].astype(int)
+                                + 2 * rows["isolation_anomaly"].astype(int)).map({
+        0: "None", 1: "Z-score", 2: "Isolation Forest", 3: "Both",
+    }))
+    table["Z-score"] = rows["z_score"].round(2)
+    table["Review Note"] = rows["risk_level"].map(action_for_risk)
+    return table
 
 
 def model_output_table(data: pd.DataFrame) -> pd.DataFrame:
@@ -579,7 +572,7 @@ def data_quality_table(data: pd.DataFrame) -> pd.DataFrame:
     duplicate_count = int(data.duplicated(subset=["date", "state", "syndrome"]).sum())
     invalid_geography_count = int((~data["state"].isin(STATE_CENTROIDS.keys())).sum())
     latest = pd.to_datetime(data["date"]).max()
-    days_since_latest = (pd.Timestamp.today().normalize() - latest.normalize()).days
+    days_since_latest = (reporting_date() - latest.date()).days
     completeness = completeness_score(data)
     timeliness = "Current" if days_since_latest <= 14 else "Historical / stale public extract"
     return pd.DataFrame({
@@ -617,228 +610,241 @@ def rag_doc_paths() -> list[Path]:
     ]
 
 
-CDC_HHS_GUIDANCE_SUMMARY = (
-    "CDC NSSP/ESSENCE guidance describes syndromic surveillance workflows where public health professionals analyze, "
-    "visualize, share, and interpret emergency department and other health care data. CDC data modernization guidance "
-    "emphasizes data that can detect and monitor, investigate and respond, inform and disseminate, and be response-ready. "
-    "HHS emergency preparedness materials frame public health preparedness around prevention, preparation, response, and recovery."
-)
-
-
-# Render the top hero section before the tabbed dashboard.
 st.markdown(
-    """
-    <div class="hero">
-        <h1>Public Syndromic Surveillance Platform</h1>
-        <p><strong>Explainable public health signal intelligence using CDC public aggregate data plus synthetic validation data.</strong></p>
-        <p>Transforms emergency department visit patterns into reviewable signals for anomaly detection, geographic risk awareness, forecasting, and responsible analyst workflows.</p>
-        <div class="hero-actions">
-            <span class="hero-button primary">Explore Signals</span>
-            <span class="hero-button secondary">Review Methods</span>
-        </div>
-        <span class="badge">Syndromic Surveillance</span>
-        <span class="badge">CDC + Synthetic Data</span>
-        <span class="badge">Explainable Signal Detection</span>
-        <span class="badge">Geographic Risk Review</span>
-        <span class="badge">Forecasting</span>
-    </div>
-    """,
+    f'<div class="masthead"><h1>{APP_TITLE}</h1>'
+    '<p>Explore emergency department visit trends and review unusual activity.</p></div>',
     unsafe_allow_html=True,
 )
 
+views = {
+    "CDC ED Surveillance": "cdc_public",
+    "Synthetic ED Simulation": "synthetic",
+    "Comparative Analysis": None,
+}
+view = st.radio("Analysis view", list(views), horizontal=True, key="analysis_view")
+source = views[view]
+descriptions = {
+    "cdc_public": (
+        "Explore weekly emergency department (ED) visit percentages for COVID-19, influenza and RSV "
+        "from CDC’s National Syndromic Surveillance Program (NSSP). Look for unusual changes and emerging respiratory illness trends."
+    ),
+    "synthetic": (
+        "Use simulated emergency department (ED) visits across eight additional syndrome categories to test "
+        "anomaly detection, forecasting and early warning. These scenarios do not represent reported events."
+    ),
+    None: (
+        "Compare data coverage, signal detection patterns and model behavior across observed and simulated "
+        "emergency department (ED) datasets over the same period. Each source has its own independently trained model."
+    ),
+}
+st.write(descriptions[source])
+comparing = source is None
+if comparing:
+    page = "Comparison"
+    if not {"cdc_public", "synthetic"}.issubset(source_dates.keys()):
+        st.info("Comparison requires both CDC and synthetic records.")
+        st.stop()
+else:
+    pages = ["Overview", "Signals", "Geography", "Forecasts", "Data Quality",
+             "Ask a Question", "Policy Brief", "Models", "Methods", "Whitepaper"]
+    page = st.radio("Dashboard section", pages, horizontal=True, key="dashboard_page",
+                    label_visibility="collapsed")
+    if source not in source_dates:
+        st.warning(f"No {SOURCE_LABELS[source]} available. Select another view or refresh the data.")
+        st.stop()
 
-overview_tab, signals_tab, analytics_tab, query_tab, policy_tab, geography_tab, forecasting_tab, quality_tab, methodology_tab, evidence_tab = st.tabs([
-    "Overview",
-    "Signal Review",
-    "Analytics Engine",
-    "Query Assistant",
-    "Policy Briefing",
-    "Geography",
-    "Forecasting",
-    "Data Quality",
-    "Methods",
-    "Technical Whitepaper",
-])
-
-
-with overview_tab:
-    # Explain the surveillance context and guide reviewers through the app.
-    st.markdown('<div class="context-heading">Platform Overview</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<p class="context-intro">The Public Syndromic Surveillance Platform is a public health informatics prototype for turning emergency department visit patterns into explainable signal intelligence. It demonstrates how public aggregate and synthetic data can be cleaned, scored, mapped, forecasted, and summarized for analyst review. For the full research-style explanation, use the <strong>Technical Whitepaper</strong> tab as the primary reference.</p>',
-        unsafe_allow_html=True,
-    )
-    st.markdown(
-        '<span class="badge">Syndromic Surveillance</span><span class="badge">Explainable Analytics</span><span class="badge">Analyst Review</span><span class="badge">Public Aggregate + Synthetic Data</span>',
-        unsafe_allow_html=True,
-    )
-
-    ctx_left, ctx_right = st.columns([0.6, 0.4], gap="medium")
-    with ctx_left:
-        st.markdown(
-            '<div class="context-card"><h4>What Public Health Problem This Addresses</h4><p>Public health teams often need to recognize unusual illness or injury patterns before confirmed case data are complete. Emergency department visit trends and syndrome categories can provide earlier awareness of respiratory illness, overdose-related harms, heat illness, gastrointestinal illness, injury patterns, mental health concerns, and other emerging conditions that may warrant review.</p></div>',
-            unsafe_allow_html=True,
-        )
-    with ctx_right:
-        st.markdown(
-            '<div class="context-card"><h4>What The Platform Does</h4><ul><li>Transforms public aggregate and synthetic records into standardized analytic features</li><li>Compares current activity against rolling baselines</li><li>Flags unusual patterns using statistical and unsupervised methods</li><li>Ranks state and syndrome signals for review</li><li>Provides maps, forecasts, data quality checks, and grounded assistant summaries</li></ul></div>',
-            unsafe_allow_html=True,
-        )
-
-    ov1, ov2, ov3, ov4 = st.columns(4)
-    with ov1:
-        st.markdown('<div class="summary-card"><h4>Early Signal Review</h4><p>Highlights unusual state/syndrome activity before treating it as a confirmed public health event.</p></div>', unsafe_allow_html=True)
-    with ov2:
-        st.markdown('<div class="summary-card"><h4>Explainable Scoring</h4><p>Shows baseline, deviation, anomaly score, risk score, risk level, and review notes.</p></div>', unsafe_allow_html=True)
-    with ov3:
-        st.markdown('<div class="summary-card"><h4>Geographic Awareness</h4><p>Identifies where elevated signal scores are concentrated and which syndrome is driving risk.</p></div>', unsafe_allow_html=True)
-    with ov4:
-        st.markdown('<div class="summary-card"><h4>Responsible AI Assistance</h4><p>Uses grounded retrieval to explain data, methods, quality issues, and policy briefing context.</p></div>', unsafe_allow_html=True)
-
-    st.markdown("")
-    with st.container():
-        st.markdown(
-            '<div class="context-card"><h4>Important Reference For Reviewers</h4><p>The <strong>Technical Whitepaper</strong> tab is the best place to evaluate the prototype in depth. It explains the public health problem, system architecture, data boundary, model choices, RAG assistant design, evaluation approach, governance principles, limitations, and repository evidence in a research-paper format.</p></div>',
-            unsafe_allow_html=True,
-        )
-
-    # Display one row of key operational metrics for the selected filter window.
-    k1, k2, k3, k4, k5, k6 = st.columns(6)
-    k1.metric("Total Records Analyzed", f"{len(filtered_df):,}")
-    k2.metric("Latest Data Date", str(pd.to_datetime(latest_date).date()))
-    k3.metric("Active Signals", f"{len(latest_alerts):,}")
-    k4.metric("Highest Risk State", highest_risk_state)
-    k5.metric("Syndromes Monitored", f"{filtered_df['syndrome'].nunique():,}")
-    k6.metric("Data Completeness", f"{completeness_score(filtered_df):.2%}")
-
-    # Summarize the data pipeline and practical use cases.
-    st.markdown('<div class="section-heading">Project Summary</div>', unsafe_allow_html=True)
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        st.markdown('<div class="summary-card"><h4>Expanded Surveillance Scope</h4><p>Combines CDC respiratory indicators with synthetic signals for overdose, heat, gastrointestinal, mental health, injury, and other syndromes.</p></div>', unsafe_allow_html=True)
-    with c2:
-        st.markdown('<div class="summary-card"><h4>Explainable Signal Workflow</h4><p>Transforms surveillance-style records into cleaned trends, engineered features, anomaly flags, forecasts, and risk rankings.</p></div>', unsafe_allow_html=True)
-    with c3:
-        st.markdown('<div class="summary-card"><h4>Technical Whitepaper</h4><p>Provides the detailed research-style explanation of methods, model rationale, RAG design, evaluation, governance, and limitations.</p></div>', unsafe_allow_html=True)
-
-    st.markdown('<div class="section-heading">Suggested Review Path</div>', unsafe_allow_html=True)
-    review_path = pd.DataFrame({
-        "Step": [
-            "1. Start here",
-            "2. Review the whitepaper",
-            "3. Inspect current signals",
-            "4. Review geography and forecasts",
-            "5. Check data quality and methods",
-        ],
-        "Where to Go": [
-            "Overview",
-            "Technical Whitepaper",
-            "Signals and Analytics Engine",
-            "Geography and Forecasting",
-            "Data Quality and Methodology",
-        ],
-        "What to Look For": [
-            "Purpose, scope, data boundary, and key metrics.",
-            "Research-style explanation of architecture, models, RAG, governance, limitations, and repository evidence.",
-            "Priority state/syndrome signals, observed value, baseline, deviation, anomaly score, and risk level.",
-            "Geographic concentration, primary risk drivers, trend direction, and short-term forecast context.",
-            "Completeness, missingness, duplicates, feature engineering, anomaly detection, and risk scoring logic.",
-        ],
-    })
-    st.dataframe(review_path, use_container_width=True, hide_index=True)
-
-    st.markdown('<div class="section-heading">Data Pipeline Summary</div>', unsafe_allow_html=True)
-    pipeline_rows = pd.DataFrame({
-        "Stage": ["Ingest", "Clean", "Group", "Engineer", "Detect", "Score", "Present"],
-        "Output": [
-            "CDC public API, cached raw CSV, and synthetic syndrome simulation",
-            "Standardized dates, geography, syndrome, and visit percentage",
-            "State/date/syndrome time series",
-            "Lag, rolling baseline, Z-score, growth, acceleration",
-            "Z-score and Isolation Forest anomaly flags",
-            "0-100 risk score and risk level",
-            "Dashboard charts, maps, tables, NLP/search tools",
-        ],
-    })
-    st.dataframe(pipeline_rows, use_container_width=True, hide_index=True)
-
-    st.markdown('<div class="section-heading">Top Surveillance Use Cases</div>', unsafe_allow_html=True)
-    use_cases = pd.DataFrame({
-        "Use Case": ["Respiratory illness monitoring", "Overdose and injury surveillance", "Heat and environmental health", "Data quality surveillance"],
-        "Operational Value": [
-            "Track unusual increases in COVID-like, influenza-like, and RSV-like ED visit percentages.",
-            "Use synthetic suspected overdose and firearm injury signals to stress-test review workflows.",
-            "Evaluate heat-related and gastrointestinal increases with seasonal and injected event patterns.",
-            "Monitor missingness, duplicate keys, timeliness, and completeness before interpreting signals.",
-        ],
-    })
-    st.dataframe(use_cases, use_container_width=True, hide_index=True)
+# Limit the rows before building widgets, model inputs, maps or assistant context.
+data = df[df["source"].isin(["cdc_public", "synthetic"])] if comparing else df[df["source"] == source]
+with controls:
+    if comparing:
+        regions = [set(group["state"]) for _, group in data.groupby("source")]
+        region = st.selectbox("Shared region", ["All regions", *sorted(set.intersection(*regions))])
+        if region != "All regions":
+            data = data[data["state"] == region]
+        bounds = data.groupby("source")["date"].agg(["min", "max"])
+        first, last = bounds["min"].max(), bounds["max"].min()
+    else:
+        first, last = data["date"].min(), data["date"].max()
+    if first > last:
+        st.info("No overlapping dates for these sources.")
+        st.stop()
+    start_date, end_date = first, last
+    if page not in {"Methods", "Whitepaper"}:
+        period = st.date_input("Date Range", value=(first.date(), last.date()),
+                               min_value=first.date(), max_value=last.date(), key=f"dates_{view}")
+        if len(period) != 2:
+            st.info("Choose an end date to complete the range.")
+            st.stop()
+        start_date, end_date = map(pd.Timestamp, period)
+    filtered_df = data[data["date"].between(start_date, end_date)].copy()
+    if filtered_df.empty:
+        st.info("No observations in this period. Widen the date range.")
+        st.stop()
+    if page in {"Forecasts", "Models"}:
+        counts = filtered_df.groupby(["state", "syndrome"]).size()
+        states = sorted(filtered_df["state"].unique())
+        state = st.selectbox("State / Region", states, index=states.index(counts.idxmax()[0]), key=f"region_{source}")
+        syndrome = st.selectbox("Syndrome / Condition", counts.loc[state].sort_values(ascending=False).index.tolist(),
+                                key=f"condition_{source}")
+        if counts.loc[(state, syndrome)] >= 20:
+            models = ["Auto (Best Backtest)", "ARIMA", "Prophet", "Exponential Smoothing", "Moving Average"]
+            default = cfg["model"].get("forecast_model")
+            forecast_model = st.selectbox("Forecast Model", models, index=models.index(default) if default in models else 0)
+        else:
+            forecast_model = "Auto (Best Backtest)"
+    if page in {"Geography", "Models"}:
+        top_n = st.slider("Rows to Show", 5, 25, 10)
 
 
-with signals_tab:
-    # Let analysts filter current signal rows by risk level and review recommended actions.
-    st.markdown('<div class="section-heading">Detected Signals</div>', unsafe_allow_html=True)
+def comparison_panel(rows, label):
+    st.subheader(label)
+    if rows.empty:
+        st.info("No observations for this source in the selected period.")
+        return
+    st.caption(f"{rows.date.min():%b %d, %Y} – {rows.date.max():%b %d, %Y} · {rows.date.nunique()} observation dates")
+    volume, share = st.columns(2)
+    volume.metric("Records", f"{len(rows):,}")
+    share.metric("Flagged records", f"{rows.any_anomaly.mean():.1%}")
+    st.caption(f"{rows.state.nunique()} regions · {rows.syndrome.nunique()} syndromes · {rows.any_anomaly.sum():,} flags")
+    weekly = rows.set_index("date")["any_anomaly"].resample("W-SAT").mean().mul(100)
+    st.line_chart(weekly.rename("Flagged records (%)"), height=200)
+    summary = rows.groupby("syndrome").agg(Records=("date", "size"), Flags=("any_anomaly", "sum"))
+    st.dataframe(summary.rename_axis("Syndrome"), use_container_width=True)
+
+
+if comparing:
+    st.subheader("Coverage and signal detection")
+    st.caption("Weekly share of records flagged through Saturday. CDC reports weekly and the simulation runs daily. "
+               "Different syndromes, reporting frequencies and region coverage limit direct comparisons. "
+               "Flag rates measure model behavior, not disease prevalence or accuracy.")
+    for panel, key in zip(st.columns(2), ["cdc_public", "synthetic"]):
+        with panel:
+            comparison_panel(filtered_df[filtered_df["source"] == key], SOURCE_LABELS[key])
+
+
+if page == "Overview":
+    st.subheader("What this platform does")
     st.write(
-        "This tab lists the current state-and-syndrome patterns that should be reviewed first. A signal means the "
-        "latest pattern is unusual relative to recent baseline behavior or model-derived anomaly features. It does "
-        "not confirm an outbreak, diagnosis, public health event, or response action."
+        "The platform compares emergency department visit trends with recent patterns to flag unusual changes. "
+        "Analysts can use CDC data to review respiratory illness trends across regions, or use simulated "
+        "scenarios such as heat illness to practice investigating alerts and testing forecasts."
     )
-    st.info(
-        "How to use this tab: start with Critical and High signals, compare Observed Value against Baseline, check "
-        "Deviation and Anomaly Score, then use the Review Note as a triage cue for analyst follow-up."
+    available = [key for key in SOURCE_LABELS if key in source_dates]
+    totals = st.columns(1 + len(available))
+    totals[0].metric("Total records", f"{len(df):,}")
+    for column, key in zip(totals[1:], available):
+        column.metric(SOURCE_LABELS[key].replace(" data", " records"), f"{(df['source'] == key).sum():,}")
+    st.caption(
+        "All dates · Each record represents one region, syndrome and date."
     )
+    st.subheader("Signal snapshot")
+    snapshot = filtered_df
+    st.caption(f"{len(snapshot):,} records in the selected period · {view}")
+    with st.container():
+        observed = snapshot["date"].max()
+        current = snapshot[snapshot["date"] == observed]
+        flags = current[current["any_anomaly"]].sort_values("risk_score", ascending=False)
+        st.caption(f"Latest observation in the selected period · {observed:%B %d, %Y} · All regions")
+        with st.container(border=True):
+            metrics = st.columns(3)
+            metrics[0].metric("Flagged signals", f"{len(flags):,}")
+            metrics[1].metric("Regions covered", current["state"].nunique())
+            metrics[2].metric("Syndromes tracked", current["syndrome"].nunique())
 
-    s1, s2, s3 = st.columns(3)
-    with s1:
-        st.markdown(
-            '<div class="summary-card"><h4>Signal Priority</h4><p>Rows are sorted by risk score so the highest-priority state/syndrome patterns appear first.</p></div>',
-            unsafe_allow_html=True,
-        )
-    with s2:
-        st.markdown(
-            '<div class="summary-card"><h4>Explainable Scoring</h4><p>Risk reflects baseline deviation, recent growth, anomaly model flags, and repeated recent anomalies.</p></div>',
-            unsafe_allow_html=True,
-        )
-    with s3:
-        st.markdown(
-            '<div class="summary-card"><h4>Analyst Review</h4><p>Review notes support triage and monitoring; they are not medical advice or official response instructions.</p></div>',
-            unsafe_allow_html=True,
-        )
+        if flags.empty:
+            st.info("No signals were flagged on this date.")
+        else:
+            st.markdown("#### Signals to review")
+            st.caption("Up to five flagged patterns, ranked by risk score. Open Signals for the full review tools.")
+            preview = flags.head(5)[["state", "syndrome", "visit_percentage", "risk_level", "risk_score"]].copy()
+            preview.columns = ["Region", "Syndrome", "Visits (%)", "Risk level", "Risk score"]
+            st.dataframe(preview, hide_index=True, use_container_width=True, column_config={
+                "Visits (%)": st.column_config.NumberColumn(format="%.2f"),
+                "Risk score": st.column_config.NumberColumn(format="%.1f"),
+            })
 
-    selected_risks = st.multiselect(
-        "Risk Level Filter",
-        ["Critical", "High", "Moderate", "Low"],
-        default=["Critical", "High", "Moderate"],
+
+if page == "Signals":
+    st.subheader("Signal review")
+    st.write(
+        "Use this table to find unusual changes in emergency department visits and check whether they persist. "
+        "A flag identifies a pattern for review. It does not confirm an outbreak."
     )
-    signals = alert_intelligence(filtered_df, selected_risks).head(top_n)
-    st.markdown("### **Column Guide and Signal Interpretation**")
     st.markdown(
-        """
-        - **Region / State**: geography where the latest state/syndrome record was evaluated.
-        - **Syndrome / Category**: surveillance syndrome being reviewed, such as respiratory illness, overdose, heat illness, or injury.
-        - **Observed Value**: latest surveillance value for the state/syndrome pair.
-        - **Baseline**: recent rolling expected value for the same state/syndrome pair.
-        - **Deviation**: percentage difference between the observed value and baseline.
-        - **Anomaly Score**: combined indicator using statistical severity and unsupervised anomaly scoring.
-        - **Risk Score**: 0-100 prioritization score combining deviation severity, growth, model flags, and persistence.
-        - **Risk Level**: Low, Moderate, High, or Critical label derived from the risk score.
-        - **Review Note**: suggested analyst review posture based on the risk level.
-
-        **Interpretation:** higher risk rows should be reviewed first, especially when observed values are above baseline
-        and anomaly scores are elevated. These signals support prioritization only and require human review.
-        """
+        "1. **Find a pattern.** Start with the latest observation for each region and syndrome. "
+        "Select **Flagged only** to see records identified by either detector.\n"
+        "2. **Check the direction.** Compare the observed share of visits with its baseline. "
+        "A change from 2% to 3% is a rise of 1 percentage point, or a 50% relative increase.\n"
+        "3. **Check persistence.** Choose a region and syndrome, switch to **Full history**, "
+        "clear the risk filter and turn off **Flagged only**. Sort by newest date to see the surrounding observations."
     )
-    st.markdown("#### Priority Signal Review Table")
-    st.dataframe(
-        style_signal_table(signals),
-        use_container_width=True,
-        hide_index=True,
-        height=460,
-    )
-    st.caption("Visit counts are unavailable in this public percentage-only source, so the table retains the field and marks it as N/A.")
+    with st.expander("How to interpret flags, scores and missing values"):
+        st.markdown(
+            f"""
+            - **Observed Value and Baseline** are percentages of emergency department visits. The baseline averages
+              up to {cfg['model']['rolling_window']} observations for that region and syndrome, including the current observation.
+              It needs at least three observations. The date filter selects already scored records.
+            - **Deviation** measures relative change from baseline. Negative values indicate a decline.
+              A missing or zero baseline leaves this field blank or marked N/A.
+            - **Detector** identifies the model that flagged the record. The Z-score measures distance from the
+              rolling average in standard deviations. Isolation Forest looks for unusual combinations of features
+              within the selected source. Both increases and decreases can trigger a flag.
+            - **Risk Score** combines deviation, positive growth, Isolation Forest flags and recent flag frequency.
+              Low is below 31, Moderate starts at 31, High at 61 and Critical at 81.
+              A flagged record can still have a low score. The score is a review priority, not a probability.
+            - **Dates** can differ between series. Overview counts flags on the single latest date.
+              This table can also include series whose last observation was earlier.
+            """
+        )
+    scope = st.radio("Records to review", ["Latest per region and syndrome", "Full history"], horizontal=True)
+    filters = st.columns(3)
+    regions = filters[0].multiselect("Region", sorted(filtered_df["state"].unique()), placeholder="All regions")
+    categories = filters[1].multiselect("Syndrome", sorted(filtered_df["syndrome"].unique()), placeholder="All syndromes")
+    risks = filters[2].multiselect("Risk level", ["Critical", "High", "Moderate", "Low"], placeholder="All levels")
+    options = st.columns([1, 1, 1])
+    flagged = options[0].checkbox("Flagged only")
+    order = options[1].selectbox("Sort by", ["Highest risk", "Newest date", "Oldest date"])
+    size = options[2].selectbox("Rows per page", [25, 50, 100, 250], index=1)
+    rows = filtered_df
+    if regions:
+        rows = rows[rows["state"].isin(regions)]
+    if categories:
+        rows = rows[rows["syndrome"].isin(categories)]
+    if scope != "Full history":
+        rows = rows.sort_values("date").drop_duplicates(["state", "syndrome"], keep="last")
+    if risks:
+        rows = rows[rows["risk_level"].isin(risks)]
+    if flagged:
+        rows = rows[rows["any_anomaly"]]
+    st.caption(f"{view} · {start_date:%b %d, %Y} – {end_date:%b %d, %Y} · "
+               f"{len(rows):,} matching records · {rows['any_anomaly'].sum():,} flagged")
+    if rows.empty:
+        st.info("No matches. Clear a filter, widen the date range or switch to Full history.")
+    else:
+        sort_cols = ["risk_score", "date"] if order == "Highest risk" else ["date", "risk_score"]
+        rows = rows.sort_values(sort_cols + ["state", "syndrome"], ascending=[order == "Oldest date", False, True, True])
+        pages = (len(rows) + size - 1) // size
+        selection = (source, start_date, end_date, scope, regions, categories, risks, flagged, order, size)
+        if st.session_state.get("signal_selection") != selection:
+            st.session_state.signal_selection = selection
+            st.session_state.signal_page = 1
+        nav, export = st.columns([1, 2])
+        number = nav.number_input(f"Page of {pages:,}", min_value=1, max_value=pages, step=1,
+                                  key="signal_page", disabled=pages == 1)
+        start = (number - 1) * size
+        end = min(start + size, len(rows))
+        export.download_button(
+            f"Download all {len(rows):,} matches as CSV",
+            signal_table(rows).to_csv(index=False).encode("utf-8"),
+            file_name=f"signals_{source}_{start_date.date()}_{end_date.date()}.csv", mime="text/csv",
+        )
+        st.caption(f"Showing {start + 1:,}–{end:,} of {len(rows):,}. Use Sort by to reorder all pages. "
+                   "Scroll horizontally for detector details and review notes.")
+        st.dataframe(style_signal_table(signal_table(rows.iloc[start:end])), use_container_width=True,
+                     hide_index=True, height=min(600, 38 + 35 * (end - start)))
 
 
-with analytics_tab:
+if page == "Models":
     # Show model components, latest model outputs, forecast context, and assistant workflows.
     st.markdown('<div class="section-heading">Signal Detection Models</div>', unsafe_allow_html=True)
     st.write(
@@ -931,6 +937,7 @@ with analytics_tab:
     else:
         forecast_state = metrics.get("state", state)
         forecast_syndrome = metrics.get("syndrome", syndrome)
+        show_forecast_source(filtered_df, forecast_state, forecast_syndrome)
         if forecast_state != state or forecast_syndrome != syndrome:
             st.info(f"Selected series has limited history. Showing forecast for {forecast_state} - {forecast_syndrome}.")
         st.plotly_chart(
@@ -940,7 +947,7 @@ with analytics_tab:
         )
         fm1, fm2, fm3 = st.columns(3)
         fm1.metric("Short-Term Model", metrics.get("model", "N/A"))
-        fm2.metric("Expected 7-Day Direction", expected_forecast_direction(forecast_df))
+        fm2.metric("7-period direction", expected_forecast_direction(forecast_df))
         fm3.metric("Confidence Interval", "Not available")
         st.markdown(
             """
@@ -974,7 +981,7 @@ with analytics_tab:
     )
 
 
-with query_tab:
+if page == "Ask a Question":
     st.markdown('<div class="section-heading">Public Health Query Assistant</div>', unsafe_allow_html=True)
     st.write(
         "Purpose: this assistant helps reviewers ask plain-language questions about surveillance trends, signal flags, "
@@ -986,7 +993,6 @@ with query_tab:
         "'What should I review first?', 'Why is this state high risk?', 'Explain the map', "
         "'What does the risk score mean?', or 'Are there data quality concerns?'"
     )
-    st.caption(CDC_HHS_GUIDANCE_SUMMARY)
 
     query_examples = [
         "Summarize the highest-priority current signals in plain language.",
@@ -1013,7 +1019,6 @@ with query_tab:
             public_health_query,
             rag_doc_paths(),
             surveillance_df=filtered_df,
-            guidance_context=CDC_HHS_GUIDANCE_SUMMARY,
             use_llm=True,
             model=cfg["model"].get("rag_model", "gpt-4.1-mini"),
             response_mode="query",
@@ -1031,7 +1036,7 @@ with query_tab:
                 st.dataframe(source_view, use_container_width=True, hide_index=True)
 
 
-with policy_tab:
+if page == "Policy Brief":
     st.markdown('<div class="section-heading">Policy Briefing Assistant</div>', unsafe_allow_html=True)
     st.write(
         "Purpose: this assistant turns surveillance outputs into a leadership-ready briefing format. It is designed for "
@@ -1042,7 +1047,6 @@ with policy_tab:
         "How to use it: ask for a short briefing, review priorities, policy planning considerations, resource planning "
         "questions, or governance caveats. The answer should be treated as a draft analytic summary for human review."
     )
-    st.caption(CDC_HHS_GUIDANCE_SUMMARY)
 
     policy_examples = [
         "Create a policy briefing on current surveillance signals and review priorities.",
@@ -1069,7 +1073,6 @@ with policy_tab:
             policy_query,
             rag_doc_paths(),
             surveillance_df=filtered_df,
-            guidance_context=CDC_HHS_GUIDANCE_SUMMARY,
             use_llm=True,
             model=cfg["model"].get("rag_model", "gpt-4.1-mini"),
             response_mode="policy",
@@ -1087,7 +1090,7 @@ with policy_tab:
                 st.dataframe(source_view, use_container_width=True, hide_index=True)
 
 
-with geography_tab:
+if page == "Geography":
     # Pair the geospatial risk map with state/region risk rankings.
     st.markdown('<div class="section-heading">Geographic Risk</div>', unsafe_allow_html=True)
     st.write(
@@ -1176,7 +1179,7 @@ with geography_tab:
     )
 
 
-with forecasting_tab:
+if page == "Forecasts":
     # Plot observed trend, anomaly markers, and the selected short-term forecast model.
     st.markdown('<div class="section-heading">Trend Forecast</div>', unsafe_allow_html=True)
     st.write(
@@ -1233,10 +1236,11 @@ with forecasting_tab:
     else:
         forecast_state = metrics.get("state", state)
         forecast_syndrome = metrics.get("syndrome", syndrome)
+        show_forecast_source(filtered_df, forecast_state, forecast_syndrome)
         if forecast_state != state or forecast_syndrome != syndrome:
             st.info(f"Selected series has limited history. Showing forecast for {forecast_state} - {forecast_syndrome}.")
         st.plotly_chart(
-            plot_forecast(forecast_df, f"7-Day Prototype Forecast: {forecast_state} - {forecast_syndrome}"),
+            plot_forecast(forecast_df, f"7-period forecast: {forecast_state} - {forecast_syndrome}"),
             use_container_width=True,
             key="forecasting_forecast",
         )
@@ -1267,8 +1271,8 @@ with forecasting_tab:
             - **sMAPE**: symmetric percentage error. It is more stable than standard MAPE when values are small.
             - **WMAPE**: weighted percentage error across the holdout period. It is often easier to interpret for surveillance percentages.
             - **Auto model selection**: compares candidate ARIMA, exponential smoothing, moving average, naive, and drift baselines against the same holdout window, then chooses the lowest-error option.
-            - **Fallback behavior**: if the selected state/syndrome has limited history, the platform may show the closest
-              available series with enough records for forecasting.
+            - **Minimum history** requires 20 observations for the selected region and syndrome.
+              If a model fails, simpler models can use the same series.
 
             **Limitation:** forecasts are short-term analytic projections based on available historical patterns. They are
             directional planning aids, not confirmed future events, clinical predictions, or official public health guidance.
@@ -1276,7 +1280,7 @@ with forecasting_tab:
         )
 
 
-with quality_tab:
+if page == "Data Quality":
     # Surface data quality checks before analysts interpret model outputs.
     st.markdown('<div class="section-heading">Data Quality</div>', unsafe_allow_html=True)
     st.dataframe(data_quality_table(filtered_df), use_container_width=True, hide_index=True)
@@ -1294,25 +1298,97 @@ with quality_tab:
     st.dataframe(coverage, use_container_width=True, hide_index=True)
 
 
-with methodology_tab:
-    # Keep detailed methods in expanders so the main dashboard stays concise.
-    st.markdown('<div class="section-heading">Methods</div>', unsafe_allow_html=True)
-    with st.expander("Data ingestion", expanded=True):
-        st.write("The app loads cached processed data or fetches public CDC NSSP ED trajectory records through the configured Socrata API endpoint.")
-    with st.expander("Cleaning and standardization"):
-        st.write("Raw CDC wide-format percentage fields are normalized into a long state/date/syndrome structure and invalid or missing required values are removed.")
-    with st.expander("Syndrome grouping"):
-        st.write("COVID, influenza, and RSV percentage columns are mapped to COVID-like illness, influenza-like illness, and RSV-like illness categories.")
-    with st.expander("Feature engineering"):
-        st.write("Features include lag values, rolling mean, rolling standard deviation, Z-score, seven-record percent change, and trend acceleration.")
-    with st.expander("Anomaly detection"):
-        st.write("Z-score detection flags values far from baseline. Isolation Forest adds an unsupervised anomaly signal across engineered features.")
-    with st.expander("Forecasting"):
-        st.write("ARIMA is the default model. Prophet and Exponential Smoothing are selectable. Exponential Smoothing and rolling average are fallback methods.")
-    with st.expander("Risk scoring"):
-        st.write("Risk score combines Z-score severity, positive growth, Isolation Forest anomaly status, and recent anomaly persistence into a 0-100 score.")
-    with st.expander("Visualization"):
-        st.write("The app uses Plotly and Streamlit to render geospatial risk, national trends, state trends, alerts, forecasts, and data quality summaries.")
+if page == "Methods":
+    st.subheader("How to interpret the analysis")
+    st.write(
+        "Use this guide to trace a visit percentage from its source to a flag, score or forecast. "
+        "The Whitepaper includes the full methodology, model inventory and downloadable technical report."
+    )
+    st.caption(f"Selected view · {view} · Full source history for the demonstration tools below")
+    with st.expander("1. Identify the source and observation unit", expanded=True):
+        st.markdown("""
+**CDC ED Surveillance** reads weekly COVID-19, influenza and RSV visit percentages from the
+[CDC NSSP dataset](https://data.cdc.gov/api/views/rdmq-nq56). Each plotted regional value is the simple
+mean of available reporting rows. It can differ from a statewide estimate weighted by visit volume.
+
+**Synthetic ED Simulation** generates daily scenarios for eight additional syndromes. The generator varies
+visit volumes, seasonality, missing values and event timing. Its default seed is 42.
+
+One processed record represents a source, region, syndrome and date. Use Data Quality to inspect coverage
+and Signals → Full history to check gaps. A missing observation is different from a reported zero.
+""")
+    with st.expander("2. Follow the independent analytical paths"):
+        st.image(str(ARCHITECTURE), use_container_width=True)
+        st.write(
+            "Source labels survive cleaning. Each source has separate features, detector fitting, flags and "
+            "risk history. The two sets of scored rows share a file. A date filter selects existing scores "
+            "without retraining the detector. Forecasts use the filtered history."
+        )
+    with st.expander("3. Read the baseline and detector flags"):
+        st.markdown("""
+The baseline uses up to seven observations of the same region and syndrome, including the current row.
+It requires at least three observations. The signed Z-score divides the difference from the mean by
+the sample standard deviation. Missing or constant history can leave it undefined.
+
+**Default threshold limitation.** The absolute Z-score can reach at most 6 / √7, about 2.27.
+It cannot cross the configured 2.5 threshold. Z-score magnitude still contributes points.
+
+Each source has a 200-tree Isolation Forest. It uses the observed share, rolling mean, signed Z-score,
+seven-observation growth and first difference. Missing model inputs become zero. The 3% contamination
+setting influences the share of rows flagged. This percentage does not measure accuracy.
+""")
+    with st.expander("4. Reconstruct a risk score and review a signal"):
+        st.markdown("""
+| Component | Points |
+| --- | --- |
+| Deviation | 7 × absolute Z-score, capped at 35 |
+| Positive growth | 0.25 × percentage growth from seven observations earlier, limited to 0–25 |
+| Isolation Forest | 25 for a flag, otherwise 0 |
+| Persistence | 15 × number of flags in the latest seven observations divided by 7 |
+
+Scores round to one decimal. Moderate starts at 31, High at 61 and Critical at 81.
+The default inclusive baseline caps the theoretical total at **80.9**, below Critical.
+A score ranks review priority. It does not estimate event probability.
+
+Overview uses one latest date. Signals can use the latest date for each series or all matching records.
+Choose Full history, clear risk filters and inspect nearby observations. The CSV contains all matching pages.
+Geography uses the highest latest syndrome score within each region.
+""")
+    with st.expander("5. Choose a forecast and read the backtest"):
+        st.markdown("""
+Choose one source, region and syndrome, then select at least 20 observed dates. The projection spans
+seven periods, generally weeks for CDC and days for simulations. A short selection produces a warning.
+The model never borrows another series.
+
+Automatic selection compares ARIMA, smoothing, moving averages, last-value and drift baselines.
+It minimizes holdout MAE and breaks ties with sMAPE. Prophet is available separately. Failed fits may
+use simpler models on the same series.
+
+Read errors alongside the plot. Interpolation precedes the split, and the same holdout is used for
+selection and reporting. The displayed projection can extend a fit made before the holdout.
+Check the last training date before interpreting a gap between observations and the forecast.
+""")
+    with st.expander("6. Compare coverage and flag rates"):
+        st.write(
+            "Comparative Analysis uses overlapping dates and optionally a shared region. Each weekly point "
+            "divides the number of flags by available records for that source in the week ending Saturday. "
+            "Different conditions and observation frequencies limit comparisons. Use the panels to study "
+            "coverage and model behavior. They cannot establish disease prevalence or detector accuracy."
+        )
+    with st.expander("7. Check freshness and reproduce results"):
+        st.write(
+            f"The daily Eastern Time check requests up to {cfg['data']['max_records']:,} public rows. An open dashboard "
+            "or a running background worker checks every five minutes. A failed request can use cached data "
+            "and normally retries hourly. The last successful refresh records a completed fresh CDC fetch and "
+            f"processing run. A warning appears after {cfg['data']['cdc_stale_days']} days without a newer CDC observation."
+        )
+        st.write(
+            "Record the source, filter dates, selected region and syndrome, model, refresh time and code version. "
+            "Preserve the input extract and output CSV. A later refresh can revise historical scores. "
+            "Automated checks cover source isolation, series selection and refresh behavior. "
+            "Real-world event detection still requires independently reviewed labels."
+        )
+    st.caption("Use public or fabricated inputs only. Optional LLM generation sends the question and retrieved context to an external service.")
     with st.expander("NLP, search, and synthetic HL7 modules"):
         tool_tab1, tool_tab2, tool_tab3 = st.tabs(["Chief Complaint NLP", "RAG Search", "Synthetic HL7"])
         with tool_tab1:
@@ -1369,6 +1445,8 @@ with methodology_tab:
                     st.dataframe(source_view, use_container_width=True, hide_index=True)
         with tool_tab3:
             # Generate synthetic HL7-style messages for selected surveillance rows.
+            state = st.selectbox("HL7 region", sorted(filtered_df["state"].unique()))
+            syndrome = st.selectbox("HL7 syndrome", sorted(filtered_df.loc[filtered_df["state"] == state, "syndrome"].unique()))
             hl7_count = st.slider("Messages", min_value=1, max_value=20, value=5)
             hl7_df = generate_hl7_batch(filtered_df, state=state, syndrome=syndrome, count=hl7_count)
             if hl7_df.empty:
@@ -1380,9 +1458,13 @@ with methodology_tab:
                 st.code(message.replace("\r", "\n"), language="text")
 
 
-with evidence_tab:
+if page == "Whitepaper":
     # Present the project as a research-style technical whitepaper for reviewers.
     st.markdown('<div class="section-heading">Technical Whitepaper</div>', unsafe_allow_html=True)
+    st.download_button(
+        "Download the technical whitepaper (PDF)",
+        data=PAPER_PDF.read_bytes(), file_name=PAPER_PDF.name, mime="application/pdf",
+    )
     st.markdown(
         """
         # Public Syndromic Surveillance Platform
@@ -1441,7 +1523,7 @@ with evidence_tab:
         **Data ingestion -> ETL and quality checks -> feature engineering -> anomaly detection -> risk scoring -> geospatial review -> forecasting -> analyst-facing presentation -> RAG-assisted explanation**
 
         Each stage produces an interpretable artifact. Raw records are converted into standardized analytic records.
-        Features are derived at the state/syndrome/date level. Statistical and machine learning signals are calculated
+        Features are derived separately for each source, state, syndrome and date. Model signals are calculated
         from those features. Risk scoring converts model outputs into a bounded prioritization score. The user interface
         exposes each stage through tables, charts, maps, explanations, and assistant workflows.
         """
@@ -1460,15 +1542,15 @@ with evidence_tab:
             "Presentation layer",
         ],
         "Implementation Evidence": [
-            "src/data_ingestion.py loads public CDC data, cached raw files, and optional synthetic syndrome data.",
+            "src/refresh.py coordinates daily refreshes on Eastern Time and hourly retries. src/data_ingestion.py loads CDC records, cached data and synthetic scenarios.",
             "src/data_cleaning.py standardizes dates, geography, syndrome categories, and visit percentage fields.",
             "src/feature_engineering.py creates lag, rolling baseline, z-score, percent change, and acceleration features.",
-            "src/anomaly_detection.py implements z-score and Isolation Forest anomaly detection.",
+            "src/pipeline.py separates sources before src/anomaly_detection.py fits a distinct Isolation Forest to each.",
             "src/risk_scoring.py converts model signals into a 0-100 score and Low/Moderate/High/Critical levels.",
             "src/geospatial.py aggregates state-level risk and identifies the primary syndrome risk driver.",
             "src/forecasting.py compares ARIMA, exponential smoothing, moving-average, naive, and drift candidates.",
             "src/rag_assistant.py retrieves documentation and live surveillance snapshots for grounded answers.",
-            "app.py renders the Streamlit workflow, tabs, filters, charts, tables, and assistant interfaces.",
+            "app.py displays source-specific controls, data dates, the last successful refresh and a warning when CDC observations exceed 14 days of age.",
         ],
     })
     st.dataframe(architecture_evidence, use_container_width=True, hide_index=True)
@@ -1478,6 +1560,12 @@ with evidence_tab:
         """
         The application uses public aggregate data and synthetic validation data only. It does not use live operational
         surveillance feeds, patient-level records, protected health information, or clinical records.
+
+        **CDC ED Surveillance** uses weekly CDC NSSP visit percentages for COVID-19, influenza and RSV.
+        The platform averages available rows by region without weighting by visit volume.
+        **Synthetic ED Simulation** generates daily observations through the current Eastern date.
+        **Comparative Analysis** aligns overlapping dates and optionally a shared region, then displays
+        separate coverage and weekly flag rates. The models and risk histories remain independent.
 
         Public aggregate data provides realism for respiratory surveillance-style trends, but it can be limited in
         syndrome breadth and historical depth. Synthetic data is therefore used to expand evaluation coverage across
@@ -1508,7 +1596,8 @@ with evidence_tab:
         Z-score detection measures how far the observed value is from the recent rolling baseline in standard deviation
         units. It is included because it is transparent, easy to explain, and useful for identifying large deviations.
         A reviewer can understand that a high z-score means the current value is unusually far from recent expected
-        behavior.
+        behavior. The default seven-observation window includes the current value. The resulting absolute
+        Z-score cannot exceed 6 / √7, about 2.27, below the 2.5 flag threshold. The magnitude still adds risk points.
 
         ### Isolation Forest
         Isolation Forest is used as an unsupervised anomaly detection model because public health surveillance often lacks
@@ -1520,13 +1609,16 @@ with evidence_tab:
         Risk scoring combines statistical severity, positive growth, unsupervised anomaly flags, and recent persistence
         into a bounded 0-100 score. This makes model output easier to prioritize and compare. The score is converted into
         Low, Moderate, High, and Critical labels so non-technical reviewers can understand the triage level while still
-        seeing the underlying numeric value.
+        seeing the underlying numeric value. With the current rolling window and weights, the rounded score
+        cannot exceed 80.9. The Critical threshold of 81 is therefore unreachable under the defaults.
 
         ### Forecasting
         Forecasting is used for short-term directional context. The platform now supports automatic backtest-based model
         selection across ARIMA candidates, exponential smoothing variants, moving-average baselines, naive baseline, and
         drift baseline. This improves reliability because noisy surveillance series do not always fit one model family.
-        The selected model is chosen using holdout error, with MAE and sMAPE used to support practical comparison.
+        Selection minimizes holdout MAE with sMAPE as the tie-breaker. Each forecast requires at least 20
+        observed dates for the chosen source, region and syndrome. The seven forecast periods generally
+        represent weeks for CDC and days for simulations. A short history never triggers a series substitution.
 
         Forecasting remains a planning aid. It does not predict confirmed events or replace analyst judgment.
         """
@@ -1714,8 +1806,12 @@ with evidence_tab:
         - **Data coverage checks:** records analyzed, date range, states/regions, syndrome count, missingness, duplicates.
         - **Model output checks:** anomaly flags, risk levels, baseline deviation, persistence, and geographic ranking.
         - **Forecast checks:** holdout MAE, RMSE, sMAPE, WMAPE, selected model, and fallback behavior.
-        - **Interface checks:** separate tabs for signal review, geography, forecasting, data quality, methods, RAG, and whitepaper evidence.
-        - **Unit tests:** tests for synthetic data generation, data cleaning, forecasting behavior, risk scoring, and geospatial features.
+        - **Interface checks:** Overview uses the latest date. Signals supports latest rows per series, full history, filters, paging and export of all matches.
+        - **Unit tests:** tests for simulation, cleaning, source isolation, forecast selection, risk scoring, geography and refresh recovery.
+
+        The local run on 21 December 2026 ET yielded 4,953 CDC records and 208,120 synthetic records.
+        Isolation Forest flagged 149 CDC and 6,244 synthetic observations. The 3% contamination setting
+        influences both rates. These counts describe model behavior and do not measure accuracy.
 
         A production-grade evaluation would require jurisdiction-specific validation, threshold calibration, analyst
         feedback loops, drift monitoring, prospective testing, and documented governance review.
@@ -1732,7 +1828,7 @@ with evidence_tab:
 
         - **Human review:** model outputs prioritize analyst attention but do not automate decisions.
         - **Explainability:** baseline, observed value, deviation, anomaly score, risk score, and risk driver are visible.
-        - **Threshold calibration:** score thresholds are configurable and should be validated before operational use.
+        - **Threshold calibration:** the detector threshold is configurable. Risk cutoffs are defined in code and require validation.
         - **Model versioning:** model choices and parameters should be tracked as the system evolves.
         - **Drift monitoring:** changes in reporting behavior or syndrome distribution should be monitored over time.
         - **Auditability:** retrieved context, source files, and generated outputs should be reviewable.
@@ -1802,20 +1898,7 @@ with evidence_tab:
     )
 
 
-# Render alignment cards below the tabs as a compact cross-cutting summary.
-st.markdown('<div class="section-heading">Policy and Public Health Alignment</div>', unsafe_allow_html=True)
-pa1, pa2, pa3, pa4 = st.columns(4)
-with pa1:
-    st.markdown('<div class="summary-card"><h4>Early Detection</h4><p>Surfaces unusual emergency department visit patterns through baseline comparison and anomaly review.</p></div>', unsafe_allow_html=True)
-with pa2:
-    st.markdown('<div class="summary-card"><h4>Data Modernization</h4><p>Transforms public data into structured, reusable, analyst-facing surveillance outputs.</p></div>', unsafe_allow_html=True)
-with pa3:
-    st.markdown('<div class="summary-card"><h4>Emergency Preparedness</h4><p>Supports preparedness workflows by summarizing signals, regions, trends, and data quality indicators.</p></div>', unsafe_allow_html=True)
-with pa4:
-    st.markdown('<div class="summary-card"><h4>Cross-Jurisdiction Situational Awareness</h4><p>Compares state-level risk and trends to support broader monitoring across regions.</p></div>', unsafe_allow_html=True)
-
-
-# Close every page render with official references and the prototype disclaimer.
-st.markdown('<div class="section-heading">References & Disclaimer</div>', unsafe_allow_html=True)
-render_references()
-st.markdown(f'<div class="disclaimer">{DISCLAIMER}</div>', unsafe_allow_html=True)
+st.divider()
+st.caption(DISCLAIMER)
+with st.expander("Sources and references"):
+    render_references()

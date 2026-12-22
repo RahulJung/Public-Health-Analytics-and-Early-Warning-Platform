@@ -24,3 +24,7 @@ data/processed/*.csv
 *.db*
 *.private.md
 compose.override.yaml
+
+data/processed/*.refresh.json
+data/processed/*.csv.lock
+data/*/*.tmp

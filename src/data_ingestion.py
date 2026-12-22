@@ -19,7 +19,7 @@ def fetch_cdc_data(api_url: str, max_records: int = 50000, app_token: str = "") 
     offset = 0
 
     while len(records) < max_records:
-        params = {"$limit": min(limit, max_records - len(records)), "$offset": offset}
+        params = {"$limit": min(limit, max_records - len(records)), "$offset": offset, "$order": "week_end DESC, :id ASC"}
         response = requests.get(api_url, params=params, headers=headers, timeout=60)
         response.raise_for_status()
         batch = response.json()
@@ -34,45 +34,42 @@ def fetch_cdc_data(api_url: str, max_records: int = 50000, app_token: str = "") 
 
 
 def load_or_fetch_data(force_refresh: bool = False) -> pd.DataFrame:
-    #     # 1. Read raw cached data unless a refresh is requested.
-    # 2. Otherwise fetch from the public API and cache the raw extract.
-    # 3. If the API fails, fall back to the bundled sample dataset when available.
-    cfg = load_config()
-    raw_path = ROOT_DIR / cfg["data"]["raw_path"]
+    cfg = load_config()["data"]
+    raw_path = ROOT_DIR / cfg["raw_path"]
     raw_path.parent.mkdir(parents=True, exist_ok=True)
-
-    if raw_path.exists() and not force_refresh:
-        df = pd.read_csv(raw_path, low_memory=False)
-    else:
+    fresh = False
+    source = "cdc_public"
+    if force_refresh or not raw_path.exists():
         try:
-            df = fetch_cdc_data(
-                cfg["data"]["cdc_api_url"],
-                max_records=int(cfg["data"].get("max_records", 50000)),
-                app_token=cfg["data"].get("app_token", ""),
-            )
-            if df.empty:
-                raise ValueError("CDC API returned no records.")
-            df.to_csv(raw_path, index=False)
-        except Exception:
-            sample_path = ROOT_DIR / "data" / "raw" / "sample_syndromic_data.csv"
-            if sample_path.exists():
-                df = pd.read_csv(sample_path)
+            df = fetch_cdc_data(cfg["cdc_api_url"], int(cfg.get("max_records", 50000)),
+                                cfg.get("app_token", ""))
+            from .data_cleaning import clean_syndromic_data
+            if clean_syndromic_data(df).empty:
+                raise ValueError("No usable CDC observations.")
+            temporary = raw_path.with_suffix(".tmp")
+            df.to_csv(temporary, index=False)
+            temporary.replace(raw_path)
+            fresh = True
+        except (requests.RequestException, ValueError):
+            sample = ROOT_DIR / "data/raw/sample_syndromic_data.csv"
+            if raw_path.exists():
+                df = pd.read_csv(raw_path, low_memory=False)
+            elif sample.exists():
+                df = pd.read_csv(sample)
+                source = "sample"
             else:
                 raise
-
-    if not cfg["data"].get("include_synthetic", False):
-        return df
-
-    synthetic_path = ROOT_DIR / cfg["data"].get("synthetic_path", "data/raw/synthetic_syndromic_surveillance.csv")
-    if synthetic_path.exists() and not force_refresh:
-        synthetic = pd.read_csv(synthetic_path, low_memory=False)
     else:
+        df = pd.read_csv(raw_path, low_memory=False)
+
+    df["source"] = source
+    if cfg.get("include_synthetic", False):
+        synthetic_path = ROOT_DIR / cfg.get("synthetic_path", "data/raw/synthetic_syndromic_surveillance.csv")
         synthetic = generate_synthetic_syndromic_data()
         save_synthetic_syndromic_data(synthetic, synthetic_path)
-
-    df = df.copy()
-    df["source"] = "cdc_public"
-    return pd.concat([df, synthetic], ignore_index=True, sort=False)
+        df = pd.concat([df, synthetic], ignore_index=True, sort=False)
+    df.attrs["cdc_fetched"] = fresh
+    return df
 
 
 if __name__ == "__main__":

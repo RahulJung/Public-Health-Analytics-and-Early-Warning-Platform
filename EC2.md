@@ -10,7 +10,7 @@ docker compose -f compose.yaml up -d
 curl -fsS http://127.0.0.1:8502/_stcore/health
 ```
 
-Streamlit serves the dashboard on loopback port 8502. The first run may fetch CDC data. Cached data persists in ./data. The README and reports are read-only retrieval sources. Review documents before adding them to the knowledge base.
+Streamlit serves the dashboard on loopback port 8502. The refresh service checks every five minutes for a new calendar day in America/New_York, even when the dashboard is closed. Existing deployments using a copied compose.yaml need to merge the refresh service from compose.ec2.yaml and rebuild the image. Cached data persists in ./data. The README and reports are read-only retrieval sources. Review documents before adding them to the knowledge base.
 
 The base configuration binds to loopback and needs no paid API key. Use an SSH tunnel for private access. Before enabling public access, configure a gateway, TLS and access controls. Use only public or synthetic inputs. Keep credentials, generated overrides and dataset caches out of Git and images.
 

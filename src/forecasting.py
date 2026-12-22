@@ -245,22 +245,14 @@ def forecast_series(
     # 4. Fall back to simpler models if the requested model fails.
     # 5. Return one dataframe containing historical, backtest, and future forecast rows.
     subset = df[(df["state"] == state) & (df["syndrome"] == syndrome)].copy()
-    selected_state = state
-    selected_syndrome = syndrome
-    if len(subset) < 20:
-        syndrome_subset = df[df["syndrome"] == syndrome].copy()
-        counts = syndrome_subset.groupby("state").size().sort_values(ascending=False)
-        if not counts.empty and counts.iloc[0] >= 20:
-            selected_state = counts.index[0]
-            subset = syndrome_subset[syndrome_subset["state"] == selected_state].copy()
-        else:
-            counts = df.groupby(["state", "syndrome"]).size().sort_values(ascending=False)
-            if not counts.empty and counts.iloc[0] >= 20:
-                selected_state, selected_syndrome = counts.index[0]
-                subset = df[(df["state"] == selected_state) & (df["syndrome"] == selected_syndrome)].copy()
-    subset = subset.sort_values("date")
-    if len(subset) < 20:
-        return pd.DataFrame(), {"error": "Not enough records for forecasting."}
+    if "source" in subset and subset["source"].nunique(dropna=False) > 1:
+        return pd.DataFrame(), {"error": "Choose one data source for forecasting."}
+    count = subset["date"].nunique()
+    if count < 20:
+        return pd.DataFrame(), {
+            "error": f"{state} · {syndrome} has {count} observations. Forecasting requires at least 20. "
+                     "Widen the date range or select another series."
+        }
 
     series = subset.groupby("date")["visit_percentage"].mean()
     series, step = _regularize_series(series)
@@ -295,8 +287,8 @@ def forecast_series(
         "smape": _smape(test, predictions) if len(test) else None,
         "wmape": _wmape(test, predictions) if len(test) else None,
         "requested_model": requested_model,
-        "state": selected_state,
-        "syndrome": selected_syndrome,
+        "state": state,
+        "syndrome": syndrome,
         **model_info,
     }
 

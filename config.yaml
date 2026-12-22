@@ -1,6 +1,6 @@
 project:
   name: AI-Based Early Warning System for Syndromic Surveillance Data
-  version: 1.0.0
+  version: 1.2.0
 
 data:
   cdc_api_url: "https://data.cdc.gov/resource/rdmq-nq56.json"
@@ -9,7 +9,8 @@ data:
   synthetic_path: "data/raw/synthetic_syndromic_surveillance.csv"
   include_synthetic: true
   processed_path: "data/processed/cdc_nssp_ed_trajectories_processed.csv"
-  max_records: 50000
+  cdc_stale_days: 14
+  max_records: 100000
 
 model:
   rolling_window: 7

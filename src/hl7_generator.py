@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from .timekeeping import EASTERN
+
 import pandas as pd
 
 
@@ -34,7 +36,7 @@ def generate_hl7_message(
     #     # 1. Choose a visit timestamp and chief complaint.
     # 2. Build a synthetic visit identifier from date and patient id.
     # 3. Assemble minimal ADT-style HL7 segments for demonstration only.
-    visit_date = pd.Timestamp(visit_date or datetime.utcnow())
+    visit_date = pd.Timestamp(visit_date or datetime.now(EASTERN))
     complaint = chief_complaint or CHIEF_COMPLAINTS.get(syndrome, ["fever cough"])[0]
     timestamp = visit_date.strftime("%Y%m%d%H%M%S")
     visit_id = f"V{visit_date.strftime('%Y%m%d')}{patient_id[-4:]}"

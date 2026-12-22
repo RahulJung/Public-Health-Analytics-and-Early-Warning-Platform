@@ -3,6 +3,8 @@
 !src
 !src/**
 !config.yaml
+!docs/Public_Health_Analytics_Modernization_White_Paper.pdf
+!docs/whitepaper_assets/source_architecture.png
 !requirements.txt
 **/.env*
 **/*.key
@@ -13,3 +15,4 @@
 **/*.pyc
 **/*.env
 **/secrets.toml
+!.streamlit/config.toml

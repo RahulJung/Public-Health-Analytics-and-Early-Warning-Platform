@@ -59,6 +59,16 @@ def clean_syndromic_data(df: pd.DataFrame) -> pd.DataFrame:
     if df.empty:
         raise ValueError("Input dataframe is empty.")
 
+    if "source" in df.columns:
+        # Clean each schema separately so the CDC melt retains provenance.
+        parts = []
+        for source, rows in df.groupby("source", dropna=False):
+            rows = rows.drop(columns="source")
+            if source == "synthetic":
+                rows = rows[["date", "state", "syndrome", "visit_percentage"]]
+            parts.append(clean_syndromic_data(rows).assign(source=source))
+        return pd.concat(parts, ignore_index=True)
+
     df = df.copy()
     df.columns = [_normalize_column(col) for col in df.columns]
     cdc_long = _reshape_cdc_ed_trajectories(df)
@@ -66,7 +76,7 @@ def clean_syndromic_data(df: pd.DataFrame) -> pd.DataFrame:
         long_columns = ["date", "state", "syndrome", "visit_percentage"]
         if all(col in df.columns for col in long_columns):
             long_df = df[long_columns].dropna(subset=long_columns)
-            df = pd.concat([cdc_long, long_df], ignore_index=True, sort=False)
+            df = cdc_long if long_df.empty else pd.concat([cdc_long, long_df], ignore_index=True)
         else:
             df = cdc_long
     else:
@@ -117,7 +127,9 @@ def save_processed_data(df: pd.DataFrame) -> None:
     cfg = load_config()
     processed_path = ROOT_DIR / cfg["data"]["processed_path"]
     processed_path.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(processed_path, index=False)
+    temporary = processed_path.with_suffix(".tmp")
+    df.to_csv(temporary, index=False)
+    temporary.replace(processed_path)
 
 
 if __name__ == "__main__":

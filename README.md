@@ -1,6 +1,12 @@
 # Public Syndromic Surveillance Platform
 
-The Public Syndromic Surveillance Platform combines public CDC data with synthetic examples to explore where emergency department trends are changing. Compare states, check data coverage and test how the choice of forecasting model affects the outlook.
+Explore weekly public emergency department (ED) visit percentages from CDC and daily synthetic scenarios. Each source has its own model and risk history. Use the comparison view to examine coverage, reporting frequency and detector behavior.
+
+**[Release 1.2.0 · December 21, 2026 ET](RELEASE_NOTES.md)** · [Download the nine-page technical whitepaper](docs/Public_Health_Analytics_Modernization_White_Paper.pdf) · [Architecture](#system-architecture)
+
+![CDC ED Surveillance overview with Eastern refresh time, source counts and the latest flagged signals](docs/screenshots/overview-v1.2.0.png)
+
+The screenshot shows the December 21 local review. Live values change as new observations arrive. Earlier installation guides and archived screenshots refer to previous releases.
 
 ## Independent review
 
@@ -18,102 +24,36 @@ When the share of emergency department visits for a syndrome changes, which stat
 
 ### Public health significance
 
-A large percentage increase can start from a very small baseline. In **Signal Review**, compare the observed share with its baseline, then check reporting coverage and neighboring periods before interpreting the ranking. Use public aggregates to examine observed patterns and synthetic examples to test known changes. This independent research project does not issue official alerts.
+A large percentage increase can start from a very small baseline. In **Signals**, compare the observed share with its baseline, then check reporting coverage and neighboring periods before interpreting the ranking. Use public aggregates to examine observed patterns and synthetic examples to test known changes. This independent research project does not issue official alerts.
 
 ## Current Application Tabs
 
-The Streamlit application is organized into reviewer-friendly sections:
+Choose **CDC ED Surveillance** for public weekly observations or **Synthetic ED Simulation** for generated daily records. Each source has its own rolling features, Isolation Forest fit, persistence history, risk rankings and forecast inputs. Date filters select previously scored observations. Forecasts use the selected time range and require 20 distinct dates for the exact region and syndrome.
+
+**Comparative Analysis** displays coverage, flags and weekly flag shares side by side over the overlapping date range. Choose a shared region to narrow both panels. The sources cover different syndromes, so differences in flag rates cannot establish model accuracy or disease prevalence.
+
+The sidebar shows controls for the active section only. Region and syndrome selections in Models apply to its forecast panel. The table shows results across regions.
 
 | Tab | Purpose |
 |---|---|
-| Overview | Explains the platform, review path, responsible-use boundary, and key metrics. |
-| Signal Review | Shows priority state/syndrome signals, observed values, baselines, deviations, anomaly scores, risk scores, risk levels, and review notes. |
-| Analytics Engine | Explains the model stack, feature outputs, anomaly logic, risk scoring, and model output interpretation. |
-| Query Assistant | RAG-based public health query assistant for plain-language questions about data, signals, charts, methods, and limitations. |
-| Policy Briefing | RAG-based briefing assistant for leadership-style summaries, review priorities, governance caveats, and planning context. |
+| Overview | Explains the platform and shows record counts and the latest flagged signals. |
+| Signals | Shows priority state/syndrome signals, observed values, baselines, deviations, anomaly scores, risk scores, risk levels, and review notes. |
+| Models | Explains the model stack, feature outputs, anomaly logic, risk scoring, and model output interpretation. |
+| Ask a Question | RAG-based public health query assistant for plain-language questions about data, signals, charts, methods, and limitations. |
+| Policy Brief | RAG-based briefing assistant for leadership-style summaries, review priorities, governance caveats, and planning context. |
 | Geography | Shows state-level risk rankings, primary risk drivers, geospatial prioritization, and map-based risk review. |
-| Forecasting | Shows observed trends, anomaly context, short-term forecasts, model metrics, and limitations. |
+| Forecasts | Shows observed trends, anomaly context, short-term forecasts, model metrics, and limitations. |
 | Data Quality | Reviews completeness, missingness, duplicates, coverage, and data boundaries. |
 | Methods | Documents ingestion, cleaning, features, anomaly detection, forecasting, risk scoring, NLP, RAG, and synthetic HL7 concepts. |
-| Technical Whitepaper | Research-paper style explanation of the problem, architecture, models, LLM/RAG design, evaluation, governance, limitations, and repository evidence. |
+| Whitepaper | Research-paper style explanation of the problem, architecture, models, LLM/RAG design, evaluation, governance, limitations, and repository evidence. |
 
-## Screenshots
+## Interface examples
 
-Add website screenshots to `docs/screenshots/` using the filenames below. The README will display them automatically once the image files are present.
+[Earlier dashboard screenshots](docs/screenshots/) document previous releases. To inspect the current views, [run the application locally](#how-to-run). Open **Methods** for an analyst guide or **Whitepaper** for the full report and PDF.
 
-Recommended capture width: 1440px or wider for desktop screenshots.
+In **Signals**, switch between the latest observation for each series and full history. Filter by region, syndrome, risk or flag status. The CSV includes all matching rows. Overview instead counts flags on one latest date. Geography displays each region’s highest latest syndrome score.
 
-### Overview Page
-
-Shows the platform summary, public health problem framing, review path, metrics, and whitepaper reference.
-
-![Overview page screenshot](docs/screenshots/overview.png)
-
-
-![Overview page screenshot](docs/screenshots/overview2.png)
-
-![Overview page screenshot](docs/screenshots/overview3.png)
-
-### Signal Review
-
-Shows priority signal review with observed value, baseline, deviation, anomaly score, risk score, risk level, and review note.
-
-![Signal Review screenshot](docs/screenshots/signal-review.png)
-
-### Analytics Engine
-
-Shows the model workflow, explainable model outputs, rolling baseline, z-score, Isolation Forest, risk scoring, and forecasting context.
-
-![Analytics Engine screenshot](docs/screenshots/analytics.png)
-
-![Analytics Engine screenshot](docs/screenshots/analytics1.png)
-
-![Analytics Engine screenshot](docs/screenshots/analytics2.png)
-
-![Analytics Engine screenshot](docs/screenshots/analytics3.png)
-
-### Public Health Query Assistant
-
-Shows the RAG-based assistant for plain-language questions about signals, charts, methods, data quality, and limitations.
-
-![Query Assistant screenshot](docs/screenshots/query-assistant.png)
-
-### Policy Briefing Assistant
-
-Shows the RAG-based policy briefing assistant for leadership-ready summaries, governance caveats, and review priorities.
-
-![Policy Briefing screenshot](docs/screenshots/policy-briefing.png)
-
-### Geographic Risk
-
-Shows the geospatial risk map, state-level rankings, primary syndrome risk driver, and column guide.
-
-![Geographic Risk screenshot](docs/screenshots/geograph.png)
-![Geographic Risk screenshot](docs/screenshots/geography2.png)
-
-
-
-### Forecasting
-
-Shows observed trends, anomaly markers, model-selected forecasts, and model metrics such as MAE, RMSE, sMAPE, and WMAPE.
-
-![Forecasting screenshot](docs/screenshots/forecasting.png)
-
-![Forecasting screenshot](docs/screenshots/forecasting2.png)
-
-![Forecasting screenshot](docs/screenshots/forecasting3.png)
-
-### Data Quality
-
-Shows data completeness, missingness, duplicate checks, transformed record counts, and coverage metrics.
-
-
-### Technical Whitepaper
-
-Shows the research-style explanation of the system architecture, model rationale, LLM/RAG design, evaluation, governance, limitations, and repository evidence.
-
-
-## Current Dataset Snapshot
+## Data and refresh
 
 The processed dataset is stored at:
 
@@ -121,90 +61,48 @@ The processed dataset is stored at:
 data/processed/cdc_nssp_ed_trajectories_processed.csv
 ```
 
-Current processed dataset:
+### Automatic refresh and data freshness
 
-| Metric | Current Value |
-|---|---:|
-| Processed analytic records | 182,241 |
-| Date range | 2022-10-01 to 2026-04-30 |
-| States / regions | 51 |
-| Syndrome categories | 11 |
-| Anomaly-flagged records | 5,468 |
-| High-risk records | 2,396 |
-| Critical-risk records | 0 |
-| Data completeness | 99.58% |
+The dashboard checks for a new day in Eastern Time on startup and every five minutes while open. The reporting calendar uses `America/New_York` and adjusts automatically for daylight saving time. Refresh logs keep UTC timestamps. CDC week-ending dates stay as published. The EC2 Compose refresh service also runs without an open browser. For unattended local updates, run `python -m src.refresh` alongside Streamlit. The processes share a file lock and refresh status in the processed data directory.
 
-Monitored syndrome categories:
+Each daily run requests the newest CDC records up to `data.max_records` and generates synthetic observations through today. Use **Fetch / Refresh CDC Data** to force an immediate retry. After a failed request the app uses available cached data, retains the last successful CDC refresh time and retries hourly.
 
-- COVID-like illness
-- Influenza-like illness
-- RSV-like illness
-- Gastrointestinal illness
-- Heat-related illness
-- Suspected opioid overdose
-- Mental health crisis
-- Suicide-related behavior
-- Firearm injury
-- Rash and fever syndrome
-- Neurological symptoms
+The sidebar shows the latest usable dates across all records. A warning appears when CDC observations are more than `data.cdc_stale_days` days old (default 14). The Overview shows all-source totals and a separate snapshot for the selected source and period.
 
-The dataset combines public aggregate respiratory surveillance indicators with synthetic validation data for broader applied use-case testing. Synthetic data is used only for research, demonstration, and model stress testing.
+### Dated local extract
+
+The successful refresh on **21 December 2026 at 8:10 PM EST** produced 213,073 analytical records. One record represents a source, region, syndrome and date. Later refreshes can revise the figures.
+
+| Measure | CDC ED Surveillance | Synthetic ED Simulation |
+| --- | ---: | ---: |
+| Input rows | 100,000 | 208,944 |
+| Observation period | 9 May – 12 Dec 2026 | 1 Jan 2023 – 21 Dec 2026 |
+| Regions | 52 | 18 |
+| Syndromes | 3 | 8 |
+| Scored rows | 4,953 | 208,120 |
+| Flagged rows | 149 | 6,244 |
+| High priority | 125 | 1,829 |
+| Critical priority | 0 | 0 |
+
+The [CDC NSSP dataset](https://data.cdc.gov/api/views/rdmq-nq56) provides weekly COVID-19, influenza and RSV visit percentages. The platform takes an unweighted mean of available reporting rows per geography, condition and date. It cannot derive a visit-weighted state estimate from percentages alone. The newest-first raw limit can truncate the earliest reporting week.
+
+The simulation covers gastrointestinal illness, heat-related illness, suspected opioid overdose, mental health crisis, suicide-related behavior, firearm injury, rash and fever syndrome and neurological symptoms. The default seed is 42. Event labels remain in the raw simulation for later evaluation.
 
 ## System Architecture
 
-```text
-Public Aggregate Data + Synthetic Validation Data
-        |
-        v
-Data Ingestion
-        |
-        v
-Cleaning, Standardization, and Data Quality Checks
-        |
-        v
-Feature Engineering
-        |
-        v
-Anomaly Detection and Forecasting
-        |
-        v
-Risk Scoring and Geospatial Aggregation
-        |
-        v
-RAG-Based Query and Briefing Assistants
-        |
-        v
-Streamlit Analyst-Facing Application
-```
+![Independent CDC and synthetic analytics feeding a shared comparison view](docs/whitepaper_assets/source_architecture.png)
 
-Core architecture layers:
+The [pipeline](src/pipeline.py) cleans and groups rows by source before computing temporal features, fitting a detector and calculating persistence. It writes both labeled outputs to one processed file. Forecasts run on demand within a source. The comparison view aligns observation windows and displays separate weekly flag percentages through Saturday. It never fits a pooled detector.
 
-| Layer | Role |
-|---|---|
-| Data ingestion | Loads public CDC aggregate data, cached raw files, and synthetic syndrome validation data. |
-| Cleaning and standardization | Standardizes dates, geography, syndrome fields, numeric values, missingness, and duplicate checks. |
-| Feature engineering | Computes lag features, rolling baselines, z-scores, percent change, and trend acceleration. |
-| Anomaly detection | Runs transparent z-score detection and unsupervised Isolation Forest anomaly detection. |
-| Risk scoring | Converts severity, growth, anomaly flags, and persistence into a 0-100 risk score and risk level. |
-| Geospatial analytics | Aggregates state-level risk and identifies primary syndrome risk drivers. |
-| Forecasting | Compares short-term statistical models and baseline models using holdout performance. |
-| RAG assistants | Retrieve local documentation and live surveillance summaries for grounded natural-language responses. |
-| Streamlit presentation | Presents metrics, charts, maps, tables, explanations, assistants, and the technical whitepaper. |
+The [refresh coordinator](src/refresh.py) uses a shared lock and a status file. The [EC2 Compose definition](compose.ec2.yaml) describes a Streamlit service and worker with shared storage. See [deployment notes](EC2.md) for the separate release process.
 
 ## Models and Analytics
 
 ### Signal Detection
 
-The signal detection workflow uses multiple interpretable components:
+Each region and syndrome has a rolling mean and sample standard deviation over at most seven observations, including the current row. At least three observations are needed. The Z-score equals the current value minus the rolling mean, divided by that standard deviation. Seven-observation growth compares with the value seven rows earlier. The feature called trend acceleration is a first difference.
 
-- Rolling baseline by state/syndrome
-- Rolling standard deviation
-- Z-score anomaly detection
-- Percent change from historical lag
-- Trend acceleration
-- Isolation Forest anomaly detection
-- Recent anomaly persistence
-- Composite risk scoring
+**Threshold limitation.** For an inclusive sample of size n, the absolute Z-score cannot exceed (n − 1) / √n. At seven observations this is 2.268, below the default threshold of 2.5. All flags in the dated run came from Isolation Forest. The signed Z-score still describes direction and its magnitude contributes to risk scoring. The forest uses a 3% contamination setting, so similar flag rates across sources do not establish equal accuracy.
 
 ### Risk Scoring
 
@@ -217,7 +115,7 @@ The [scoring function](src/risk_scoring.py) combines four components for each st
 | Isolation Forest | Add 25 when the model flags the observation | 25 |
 | Persistence | 15 times the fraction of seven observations flagged by either detector, counting the current observation and using seven as the denominator even with shorter histories | 15 |
 
-A score below 31 is Low. Moderate starts at 31, High at 61 and Critical at 81. For example, an absolute z-score of 2, growth of 40%, an Isolation Forest flag and three flagged observations in the last seven yield **55.4 (Moderate)**. This is a review priority. It does not estimate the probability of an outbreak.
+With these defaults the highest possible rounded score is 80.9, so Critical is unreachable. The implementation in src/risk_scoring.py sets the weights and cutoffs directly. A score below 31 is Low. Moderate starts at 31, High at 61 and Critical at 81. For example, an absolute z-score of 2, growth of 40%, an Isolation Forest flag and three flagged observations in the last seven yield **55.4 (Moderate)**. This is a review priority. It does not estimate the probability of an outbreak.
 
 The [feature calculations](src/feature_engineering.py) include the current observation in the rolling baseline. A sharp decline can add deviation points even though growth contributes zero. Seven observations can span more than seven calendar days. Check the dates and direction of change before acting on the rank.
 
@@ -225,26 +123,11 @@ The [feature calculations](src/feature_engineering.py) include the current obser
 
 ### Forecasting
 
-The forecasting module supports:
+The selected region and syndrome must have at least 20 distinct observed dates from one source. The dashboard requests seven periods, usually weeks for CDC or days for simulations. A short series produces a warning. A failed model may fall back to another model on the same series.
 
-- Auto model selection using holdout performance
-- ARIMA candidate selection
-- Exponential Smoothing variants
-- Moving Average baseline
-- Naive baseline
-- Drift baseline
-- Prophet support when available
+Automatic selection compares successful ARIMA, exponential smoothing, moving average, last-value and drift forecasts. It minimizes holdout MAE and uses sMAPE for ties. Prophet is a manual option. The dashboard also reports RMSE and WMAPE.
 
-The app reports:
-
-- MAE
-- RMSE
-- sMAPE
-- WMAPE
-- selected model
-- selected ARIMA order or moving-average window when applicable
-
-Forecasting outputs are short-term analytic projections. They are directional planning aids, not authoritative predictions.
+Interpolation precedes the split, and holdout errors also drive model selection. A projection may extend a pre-holdout fit. Check the last training date before interpreting the first projected value.
 
 ### RAG and LLM Assistant Design
 
@@ -260,9 +143,8 @@ The assistants retrieve from:
 - data dictionary
 - public health use-case notes
 - live surveillance snapshot generated from the currently loaded dataset
-- CDC/HHS-oriented guidance summary embedded in the app context
 
-If an `OPENAI_API_KEY` is configured, the assistant uses the configured LLM model. The current default is:
+Optional LLM generation sends the question and retrieved context to an external service when enabled with a valid `OPENAI_API_KEY`. Use only public or fabricated inputs. The current default is:
 
 ```text
 gpt-4.1-mini
@@ -281,24 +163,11 @@ The assistants are not designed to provide medical advice, diagnosis, treatment 
 
 ## Technical Whitepaper
 
-The app includes an in-app `Technical Whitepaper` tab. This is the main research-style reference for the platform.
+The [technical whitepaper](docs/Public_Health_Analytics_Modernization_White_Paper.pdf) retains the original nine-page layout. All [six charts](docs/whitepaper_assets/current/) and the accompanying tables use the local extract from 21 December 2026 ET. The Hawaii influenza trend and regional rankings use only CDC data. The regional chart ranks average scores, while the table ranks maximum scores. Both exclude the national aggregate. The other charts summarize processed records from the two independently scored sources.
 
-It covers:
+Open **Whitepaper** for the twelve-section discussion and PDF download. See **Methods** for the [source architecture diagram](docs/whitepaper_assets/source_architecture.png).
 
-- public health problem and motivation
-- system architecture
-- data boundary and dataset strategy
-- model selection and rationale
-- model and LLM inventory
-- RAG prompting and grounding design
-- applied surveillance use cases
-- evaluation approach
-- responsible AI and governance
-- limitations
-- repository evidence map
-- conclusion
-
-This tab is intended to help reviewers understand not only what the app does, but why the architecture, models, and responsible-use boundaries were chosen.
+To reproduce this edition with its dated processed CSV, install the dashboard requirements plus PyMuPDF, Matplotlib and Pillow. Run `python scripts/build_whitepaper.py` with the original Git revision available or supply the original May PDF as the first argument. The builder checks the dated totals before plotting to prevent a later refresh from silently mixing different extracts. The PDF is a dated report and does not change on daily dashboard refresh.
 
 ## How to Run
 
@@ -335,7 +204,7 @@ config.yaml                    Data and model configuration
 src/                           Ingestion, cleaning, features, models, RAG, geospatial, HL7, and visualization modules
 data/raw/                      Raw public and synthetic source files
 data/processed/                Processed analytic surveillance dataset
-docs/screenshots/              Website screenshots used by this README
+docs/screenshots/              Historical interface examples
 docs/whitepaper_assets/        Charts and figures generated for documentation
 reports/data_dictionary.md     Data fields and processing definitions
 reports/model_summary.md       Model and analytics documentation
@@ -361,17 +230,13 @@ tests/                         Unit tests
 
 ## Testing
 
-Run the focused test suite:
+Run all local tests, including source isolation, forecast selection and refresh recovery.
 
 ```bash
-pytest tests/test_synthetic_data.py tests/test_data_cleaning.py tests/test_forecasting.py tests/test_risk_scoring.py tests/test_extended_features.py
+python -m pytest -q
 ```
 
-Recent verification:
-
-```text
-11 passed
-```
+For a manual check, open the same region in both source views, confirm their syndrome choices differ and select a forecast window with fewer than 20 dates. The app should explain the missing forecast. Compare the same region within the overlapping window in Comparative Analysis. These checks address software behavior. Event detection accuracy requires a separate labeled evaluation.
 
 ## Documentation
 
@@ -434,7 +299,6 @@ Fit models only on records available at each cutoff. Report public and synthetic
 
 First, compare rankings across reporting frequencies and measure how missing observations change alert persistence. Then test whether analyst feedback improves prioritization on a later, held-out period. Additional development goals include the following.
 
-- Scheduled public data refresh
 - County-level or jurisdiction-level risk views
 - HL7/FHIR ingestion patterns
 - API-based alert publishing

@@ -62,6 +62,7 @@ def build_surveillance_snapshot(df: pd.DataFrame) -> str:
 
     return "\n".join([
         "Live surveillance snapshot:",
+        f"Data source: {', '.join(df['source'].unique())}" if 'source' in df else "Data source unavailable",
         f"Latest date: {latest_date.date()}",
         f"Total records: {len(df)}",
         f"States/regions: {df['state'].nunique()}",
