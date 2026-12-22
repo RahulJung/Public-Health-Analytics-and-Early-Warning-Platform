@@ -5,7 +5,7 @@ Which states warrant a closer look when the share of emergency department (ED) v
 #### Link to the platform: [Open the live dashboard](http://18.222.197.233:8083/)
 #### GitHub Repo : [GitHub repository](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform)
 #### Public Reviewer Guide: [Reviewer guide](docs/Public_Health_Platforms_Reviewer_Guide.docx)
-#### Local Installation Guide: [v1.1.0 installation guide](docs/Early-Warning-v1.1.0-Local-Guide.docx)
+#### Local Installation Guide: [v1.2.0 installation guide](docs/Early-Warning-v1.2.0-Local-Guide.docx)
 #### Technical Whitepaper: [Technical white paper (PDF)](docs/Public_Health_Analytics_Modernization_White_Paper.pdf)
 
 > [!IMPORTANT]
@@ -375,7 +375,7 @@ Follow the [EC2 deployment guide](EC2.md) to rebuild the dashboard and refresh w
 
 ## Documentation
 
-The [v1.1.0 installation guide](docs/Early-Warning-v1.1.0-Local-Guide.docx) covers the previous release. Use [How to Run](#how-to-run) for v1.2.0.
+The [v1.2.0 installation guide](docs/Early-Warning-v1.2.0-Local-Guide.docx) covers Windows, macOS and Linux setup, testing and troubleshooting.
 
 Key documentation files:
 
