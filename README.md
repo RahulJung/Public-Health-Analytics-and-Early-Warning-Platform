@@ -4,8 +4,8 @@ Which states warrant a closer look when the share of emergency department (ED) v
 
 #### Link to the platform: [Open the live dashboard](http://18.222.197.233:8083/)
 #### GitHub Repo : [GitHub repository](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform)
-#### Public Reviewer Guide: [Reviewer guide](docs/Public_Health_Platforms_Reviewer_Guide.docx)
-#### Local Installation Guide: [v1.2.0 installation guide](docs/Early-Warning-v1.2.0-Local-Guide.docx)
+#### Public Reviewer Guide: [v1.2.0 reviewer guide (Word)](docs/Public_Health_Platforms_Reviewer_Guide.docx)
+#### Local Installation Guide: [v1.2.0 installation guide (Word)](docs/Early-Warning-v1.2.0-Local-Guide.docx)
 #### Technical Whitepaper: [Technical white paper (PDF)](docs/Public_Health_Analytics_Modernization_White_Paper.pdf)
 
 > [!IMPORTANT]
@@ -19,7 +19,7 @@ CDC and synthetic observations now have separate models, forecasts and freshness
 
 ## Live demonstration
 
-Allow about eight minutes for the three exercises on page 4 of the [reviewer guide](docs/Public_Health_Platforms_Reviewer_Guide.docx). For a quick tour, try these checks in the [dashboard](http://18.222.197.233:8083/).
+Allow about 13 minutes after setup for the three exercises on page 4 of the [reviewer guide](docs/Public_Health_Platforms_Reviewer_Guide.docx). The exercises cover source comparisons, forecasts and both assistants. For a quick tour, try these checks in the [dashboard](http://18.222.197.233:8083/).
 
 | Analysis view | What to try | What to check |
 |---|---|---|
@@ -305,7 +305,7 @@ To reproduce this edition with its dated processed CSV, install the dashboard re
 Install dependencies:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 Optional: create a local `.env` file for LLM-backed RAG generation:
@@ -318,13 +318,13 @@ OPENAI_MODEL=gpt-4.1-mini
 Run the dashboard:
 
 ```bash
-streamlit run app.py
+python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
 Then open the local Streamlit URL shown in the terminal, usually:
 
 ```text
-http://localhost:8501
+http://127.0.0.1:8501
 ```
 
 ## Repository Structure
@@ -375,7 +375,7 @@ Follow the [EC2 deployment guide](EC2.md) to rebuild the dashboard and refresh w
 
 ## Documentation
 
-The [v1.2.0 installation guide](docs/Early-Warning-v1.2.0-Local-Guide.docx) covers Windows, macOS and Linux setup, testing and troubleshooting.
+The [v1.2.0 installation guide (Word)](docs/Early-Warning-v1.2.0-Local-Guide.docx) covers Windows, macOS and Linux setup, testing and troubleshooting.
 
 Key documentation files:
 
