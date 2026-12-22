@@ -2,7 +2,11 @@
 
 Which states warrant a closer look when the share of emergency department (ED) visits rises? Review public CDC observations, test the same workflow on generated scenarios and compare how often each model flags unusual activity.
 
-[GitHub repository](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform) · **[Open the live dashboard](http://18.222.197.233:8083/)** · [Reviewer guide](docs/Public_Health_Platforms_Reviewer_Guide.docx) · [Technical white paper (PDF)](docs/Public_Health_Analytics_Modernization_White_Paper.pdf)
+#### Link to the platform: [Open the live dashboard](http://18.222.197.233:8083/)
+#### GitHub Repo : [GitHub repository](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform)
+#### Public Reviewer Guide: [Reviewer guide](docs/Public_Health_Platforms_Reviewer_Guide.docx)
+#### Local Installation Guide: [v1.1.0 installation guide](docs/Early-Warning-v1.1.0-Local-Guide.docx)
+#### Technical Whitepaper: [Technical white paper (PDF)](docs/Public_Health_Analytics_Modernization_White_Paper.pdf)
 
 > [!IMPORTANT]
 > The shared demonstration runs over public HTTP. Use public aggregates or synthetic examples only. Never enter patient information, confidential records or credentials. Some actions are restricted and the address may change.
