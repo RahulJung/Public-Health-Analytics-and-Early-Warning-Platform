@@ -4,6 +4,12 @@
 
 [Download the source ZIP](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/archive/refs/tags/v1.2.0.zip) · [Compare all changes since v1.1.0](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/compare/v1.1.0...v1.2.0)
 
+### December 27 update · Dashboard name and guides
+
+The [live AWS dashboard](http://18.222.197.233:8083/) now uses **Public Health Analytics and Early Warning Platform** in the browser title and page heading. The README, in-app white paper and [shared reviewer guide](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/blob/main/docs/Public_Health_Platforms_Reviewer_Guide.docx) use the same name.
+
+The original v1.2.0 source ZIP still displays **Public Syndromic Surveillance Platform**. Both names refer to the same application. See the [updated v1.2.0 installation guide](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/blob/main/docs/Early-Warning-v1.2.0-Local-Guide.docx) for local setup.
+
 ### Three views for emergency department analytics
 
 - **CDC ED Surveillance** shows weekly public visit percentages for COVID-19, influenza and RSV. The extraction limit increases from 50,000 to 100,000 raw rows, ordered newest first.
