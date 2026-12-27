@@ -1,6 +1,4 @@
-# Public Syndromic Surveillance Platform
-
-The dashboard and reviewer guide call this project **Public Syndromic Surveillance Platform**. The repository and white paper use **Public Health Analytics and Early Warning Platform** for the same project.
+# Public Health Analytics and Early Warning Platform
 
 Which states warrant a closer look when the share of emergency department (ED) visits rises? Review public CDC observations, test the same workflow on generated scenarios and compare how often each model flags unusual activity.
 

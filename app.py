@@ -23,7 +23,7 @@ from src.hl7_generator import generate_hl7_batch
 from src.nlp_classifier import classify_chief_complaint
 
 
-APP_TITLE = "Public Syndromic Surveillance Platform"
+APP_TITLE = "Public Health Analytics and Early Warning Platform"
 DISCLAIMER = (
     "This prototype is an independent research and portfolio project using public aggregate or synthetic data. "
     "It is not an official system of HHS, CDC, WHO, NSSP, BioSense, ESSENCE, or any government agency. "
@@ -1486,12 +1486,12 @@ if page == "Whitepaper":
         data=PAPER_PDF.read_bytes(), file_name=PAPER_PDF.name, mime="application/pdf",
     )
     st.markdown(
-        """
-        # Public Syndromic Surveillance Platform
+        f"""
+        # {APP_TITLE}
         **Explainable Public Health Signal Intelligence Using Public Aggregate and Synthetic Data**
 
         ## Abstract
-        The Public Syndromic Surveillance Platform is an applied public health informatics prototype that demonstrates
+        The {APP_TITLE} is an applied public health informatics prototype that demonstrates
         how surveillance-style emergency department trend data can be transformed into explainable signal intelligence
         for analyst review. The system combines data ingestion, cleaning, feature engineering, statistical anomaly
         detection, unsupervised machine learning, risk scoring, geospatial review, short-term forecasting, data quality
@@ -1905,8 +1905,8 @@ if page == "Whitepaper":
 
     st.markdown("## 12. Conclusion")
     st.markdown(
-        """
-        The Public Syndromic Surveillance Platform demonstrates a practical architecture for modern surveillance-style
+        f"""
+        The {APP_TITLE} demonstrates a practical architecture for modern surveillance-style
         analytics: public and synthetic data boundaries, transparent feature engineering, layered anomaly detection,
         interpretable risk scoring, geospatial prioritization, short-term forecasting, data quality review, and grounded
         natural-language assistance.
