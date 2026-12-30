@@ -2,13 +2,13 @@
 
 ## 1.2.0 · December 21, 2026 · Eastern Time
 
-[Download the source ZIP](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/archive/refs/tags/v1.2.0.zip) · [Compare all changes since v1.1.0](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/compare/v1.1.0...v1.2.0)
+**[Download the v1.2.0 source ZIP](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/archive/refs/tags/v1.2.0.zip)** · [Compare all changes since v1.1.0](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/compare/v1.1.0...v1.2.0)
 
-### December 27 update · Dashboard name and guides
+### December 30 update · Dashboard name and local setup
 
-The [live AWS dashboard](http://18.222.197.233:8083/) now uses **Public Health Analytics and Early Warning Platform** in the browser title and page heading. The README, in-app white paper and [shared reviewer guide](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/blob/main/docs/Public_Health_Platforms_Reviewer_Guide.docx) use the same name.
+The v1.2.0 source ZIP and [live dashboard](http://18.222.197.233:8083/) use **Public Health Analytics and Early Warning Platform**. The update changes the dashboard title, documentation and screenshots. The analytics and forecasting code is unchanged.
 
-The original v1.2.0 source ZIP still displays **Public Syndromic Surveillance Platform**. Both names refer to the same application. See the [updated v1.2.0 installation guide](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/blob/main/docs/Early-Warning-v1.2.0-Local-Guide.docx) for local setup.
+If you downloaded the ZIP before this update, download it again and extract it to a new folder. Follow the [installation guide](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/blob/v1.2.0/docs/Early-Warning-v1.2.0-Local-Guide.docx) and [reviewer guide](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/blob/v1.2.0/docs/Public_Health_Platforms_Reviewer_Guide.docx). The [original December 21 source](https://github.com/RahulJung/Public-Health-Analytics-and-Early-Warning-Platform/archive/f8008f87f74f5078169ae5921657ca6592378b39.zip) remains available for reproducibility.
 
 ### Three views for emergency department analytics
 
